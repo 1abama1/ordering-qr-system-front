@@ -11,6 +11,7 @@ const names: Record<string, string> = {
   '/admin/categories': 'Категории',
   '/admin/tables': 'Столики и QR',
   '/admin/staff': 'Команда',
+  '/admin/hardware': 'Оборудование',
 };
 export default function AdminLayout() {
   const { session, logout } = useAuth(),

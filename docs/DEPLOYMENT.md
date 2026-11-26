@@ -1,5 +1,11 @@
 # Deployment
 
+## Hardware deployment
+
+Frontend использует имеющиеся `VITE_API_URL` и `VITE_WS_URL`. Для Vercel задайте публичные HTTPS/WSS origin и добавьте точный origin Vercel в allowlist backend. Маршруты `/kitchen/conveyor` и `/admin/hardware` используют существующий SPA rewrite. Секреты устройства остаются в OS credential storage Gateway, staff JWT хранится в памяти вкладки. Параметры Gateway и localhost не нужны фронтенду.
+
+Обновите backend до версии с hardware read endpoints и установите Gateway с полным heartbeat. Сначала настройте станции и проверьте телеметрию, затем подключите пульт на кухне. [Инструкция подключения](HARDWARE_INTEGRATION.md)
+
 ## Vite development
 
 Пустые API/WS переменные = текущий origin; dev proxy /api и /ws → localhost:8080. `npm run dev` слушает LAN. Никаких frontend секретов: VITE_* встраиваются в публичный bundle.

@@ -1,10 +1,14 @@
 # ordering-qr-system-front
 
+Кухонный экран «Конвейер» находится по адресу `/kitchen/conveyor`, управление Gateway по адресу `/admin/hardware`. Готовые заказы и результаты доставки загружаются из backend. Оператор может выбрать заказ мышью, касанием или привязанным Arduino-пультом.
+
+[Подключить Gateway и назначить станции](docs/HARDWARE_INTEGRATION.md) · [Управление шестью кнопками](docs/PHYSICAL_CONTROLLER.md) · [Экран конвейера](docs/CONVEYOR_UI.md) · [Проверки](docs/TESTING.md)
+
 Рабочее React/TypeScript приложение для backend `feature/restaurant-backend-mvp`. Гость заказывает по подтверждённому QR; кухня получает заказы и управляет наличием; администратор управляет меню, категориями, столиками и сотрудниками. В production нет mock-ответов.
 
 ## Запуск — Windows PowerShell
 
-Требуется Node 22.22+ и запущенный backend на http://localhost:8080.
+Требуется Node 22.22.2 или более свежий патч Node 22 и запущенный backend на http://localhost:8080.
 
 ```powershell
 Copy-Item .env.example .env.local

@@ -4,6 +4,7 @@ import {
   ClipboardList,
   Grid2X2,
   QrCode,
+  Cpu,
   UsersRound,
   UtensilsCrossed,
 } from 'lucide-react';
@@ -14,6 +15,7 @@ const links = [
   { to: '/admin/categories', label: 'Категории', icon: Grid2X2 },
   { to: '/admin/tables', label: 'Столики и QR', icon: QrCode },
   { to: '/admin/staff', label: 'Команда', icon: UsersRound },
+  { to: '/admin/hardware', label: 'Оборудование', icon: Cpu },
 ];
 export function AdminSidebar() {
   return (

@@ -14,6 +14,8 @@ const LoginPage = lazy(() => import('../pages/auth/LoginPage'));
 const StaffLayout = lazy(() => import('../pages/kitchen/StaffLayout'));
 const KitchenPage = lazy(() => import('../pages/kitchen/KitchenPage'));
 const StopListPage = lazy(() => import('../pages/kitchen/StopListPage'));
+const ConveyorPage = lazy(() => import('../pages/kitchen/ConveyorPage'));
+const HardwarePage = lazy(() => import('../pages/admin/HardwarePage'));
 const AdminLayout = lazy(() => import('../pages/admin/AdminLayout'));
 const OverviewPage = lazy(() => import('../pages/admin/OverviewPage'));
 const MenuManagementPage = lazy(
@@ -70,6 +72,7 @@ export default function App() {
                 <Route element={<StaffLayout />}>
                   <Route path="kitchen" element={<KitchenPage />} />
                   <Route path="kitchen/stop-list" element={<StopListPage />} />
+                  <Route path="kitchen/conveyor" element={<ConveyorPage />} />
                 </Route>
               </Route>
               <Route element={<Guard admin />}>
@@ -79,6 +82,7 @@ export default function App() {
                   <Route path="categories" element={<CategoriesPage />} />
                   <Route path="tables" element={<TablesPage />} />
                   <Route path="staff" element={<StaffPage />} />
+                  <Route path="hardware" element={<HardwarePage />} />
                 </Route>
               </Route>
               <Route

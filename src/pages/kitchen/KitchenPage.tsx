@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { Link, useNavigate } from 'react-router-dom';
 import { Check, ChefHat, Clock3, Maximize, Volume2 } from 'lucide-react';
 import { ordersOptions } from '../../features/menu/queries';
 import { enableSound } from '../../features/kitchen/sound';
@@ -9,6 +10,19 @@ import type { Order } from '../../shared/api/contracts';
 import { elapsed, elapsedLabel, money } from '../../shared/lib/money';
 import { errorMessage } from '../../shared/api/errors';
 import { Button } from '../../shared/components/ui/button';
+import { Dialog } from '../../shared/components/ui/dialog';
+import {
+  useControllerInput,
+  useHardware,
+} from '../../features/hardware/context';
+import { ConfirmAction } from '../../features/hardware/ConfirmAction';
+import {
+  useConfirmAction,
+  type ActionPrompt,
+} from '../../features/hardware/confirm';
+import { confirmHints, listHints } from '../../features/hardware/input';
+import { intent, useSelection } from '../../features/hardware/navigation';
+import { invalidateDeliveries } from '../../features/hardware/realtime';
 import {
   Empty,
   ErrorState,
@@ -18,26 +32,26 @@ function OrderCard({
   order,
   now,
   fresh,
+  selected,
+  busy,
+  update,
+  select,
 }: {
   order: Order;
   now: number;
   fresh: boolean;
+  selected: boolean;
+  busy: boolean;
+  update(action: 'cook' | 'complete'): void;
+  select(): void;
 }) {
-  const qc = useQueryClient(),
-    age = elapsed(order.createdAt, now);
-  const mutation = useMutation({
-    mutationFn: (action: 'cook' | 'complete') =>
-      action === 'cook' ? api.cooking(order.id) : api.complete(order.id),
-    onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: ordersOptions.queryKey });
-    },
-    onError: (e) => {
-      toast.error(errorMessage(e));
-      void qc.invalidateQueries({ queryKey: ordersOptions.queryKey });
-    },
-  });
+  const age = elapsed(order.createdAt, now);
   return (
-    <article className={`order-card ${fresh ? 'new-order' : ''}`}>
+    <article
+      className={`order-card ${fresh ? 'new-order' : ''}`}
+      data-controller-selected={selected || undefined}
+      onFocus={select}
+    >
       <div className="order-card-head">
         <div>
           <span className="order-number">ЗАКАЗ #{order.id}</span>
@@ -74,18 +88,15 @@ function OrderCard({
       </div>
       <div className="order-actions">
         {order.status === 'PENDING' && (
-          <Button
-            disabled={mutation.isPending}
-            onClick={() => mutation.mutate('cook')}
-          >
+          <Button disabled={busy} onClick={() => update('cook')}>
             <ChefHat size={18} />
             Начать готовить
           </Button>
         )}
         <Button
           variant={order.status === 'COOKING' ? 'default' : 'secondary'}
-          disabled={mutation.isPending}
-          onClick={() => mutation.mutate('complete')}
+          disabled={busy}
+          onClick={() => update('complete')}
         >
           <Check size={18} />
           Завершить заказ
@@ -96,6 +107,172 @@ function OrderCard({
 }
 export default function KitchenPage() {
   const orders = useQuery(ordersOptions);
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const hardware = useHardware();
+  const [column, setColumn] = useState<'PENDING' | 'COOKING'>('PENDING');
+  const [detail, setDetail] = useState<{
+    id: number;
+    version: number;
+    mode: 'actions' | 'details';
+  }>();
+  const [choice, setChoice] = useState(0);
+  const [selectedAction, setSelectedAction] = useState<{
+    id: number;
+    version: number;
+    action: 'cook' | 'complete';
+  }>();
+  const confirmation = useConfirmAction();
+  const mutation = useMutation({
+    mutationFn: ({
+      id,
+      action,
+    }: {
+      id: number;
+      action: 'cook' | 'complete';
+    }) => (action === 'cook' ? api.cooking(id) : api.complete(id)),
+    onSettled: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ordersOptions.queryKey }),
+        invalidateDeliveries(qc),
+      ]);
+    },
+  });
+  const navRoot = useRef<HTMLDivElement>(null);
+  const selections = useSelection(
+    navRoot,
+    orders.data?.filter((o) => o.status === column).map((o) => String(o.id)) ??
+      [],
+    column,
+    hardware.phase === 'bound' && !hardware.prefs.testing,
+  );
+  const focused = orders.data?.find(
+    (o) => String(o.id) === selections.selected,
+  );
+  const detailOrder = orders.isSuccess
+    ? orders.data.find(
+        (o) => o.id === detail?.id && o.version === detail.version,
+      )
+    : undefined;
+  const options: ('cook' | 'complete' | 'details')[] =
+    detailOrder?.status === 'PENDING'
+      ? ['cook', 'complete', 'details']
+      : ['complete', 'details'];
+  const labels = {
+    cook: 'Начать готовить',
+    complete: 'Завершить заказ',
+    details: 'Посмотреть детали',
+  };
+  function promptFor(target: NonNullable<typeof selectedAction>): ActionPrompt {
+    const live =
+      orders.isSuccess &&
+      orders.data.find(
+        (o) => o.id === target.id && o.version === target.version,
+      );
+    return {
+      key: 'order/' + target.id + '/' + target.version + '/' + target.action,
+      title: labels[target.action],
+      description:
+        'Заказ #' + target.id + (live ? ' · столик ' + live.tableNumber : ''),
+      confirmLabel: labels[target.action],
+      disabled:
+        !live ||
+        (target.action === 'cook' && live.status !== 'PENDING') ||
+        mutation.isPending
+          ? 'Заказ обновился или уже обрабатывается.'
+          : undefined,
+      run: () => mutation.mutateAsync(target),
+    };
+  }
+  function choose(action: (typeof options)[number]) {
+    if (!detailOrder) return;
+    if (action === 'details') {
+      setDetail({
+        id: detailOrder.id,
+        version: detailOrder.version,
+        mode: 'details',
+      });
+      return;
+    }
+    const target = { id: detailOrder.id, version: detailOrder.version, action };
+    setDetail(undefined);
+    setSelectedAction(target);
+    confirmation.open(promptFor(target));
+  }
+  const current =
+    confirmation.prompt && selectedAction
+      ? promptFor(selectedAction)
+      : undefined;
+  useControllerInput({
+    key:
+      confirmation.prompt?.key ??
+      (detail ? 'order/' + detail.id + '/' + detail.mode : 'kitchen/' + column),
+    label: confirmation.prompt
+      ? 'Подтверждение заказа'
+      : detail
+        ? detail.mode === 'details'
+          ? 'Детали заказа'
+          : 'Действия с заказом'
+        : column === 'PENDING'
+          ? 'Новые заказы'
+          : 'Готовятся',
+    hints: confirmation.prompt
+      ? confirmHints
+      : detail?.mode === 'actions'
+        ? {
+            ...listHints,
+            LEFT: 'Предыдущее действие',
+            RIGHT: 'Следующее действие',
+          }
+        : detail
+          ? { ...confirmHints, YES: 'К действиям' }
+          : listHints,
+    modal: !!confirmation.prompt || !!detail,
+    repeat: !confirmation.prompt && !detail,
+    handle(button) {
+      if (confirmation.prompt) {
+        const step = intent('confirmation', button);
+        if (step === 'confirm') confirmation.submit(current);
+        if (step === 'back') confirmation.close();
+        return;
+      }
+      if (detail) {
+        if (detail.mode === 'details') {
+          if (button === 'YES' || button === 'NO' || button === 'LEFT')
+            setDetail({ ...detail, mode: 'actions' });
+          return;
+        }
+        const step = intent('actions', button);
+        if (step === 'back') setDetail(undefined);
+        else if (step === 'previous' || step === 'next')
+          setChoice((v) =>
+            Math.max(
+              0,
+              Math.min(options.length - 1, v + (step === 'next' ? 1 : -1)),
+            ),
+          );
+        else if (step === 'select' && options[choice]) choose(options[choice]);
+        return;
+      }
+      const step = intent('list', button);
+      if (step === 'previous' || step === 'next')
+        selections.step(step === 'next' ? 1 : -1);
+      else if (step === 'forward') {
+        if (column === 'PENDING') setColumn('COOKING');
+        else navigate('/kitchen/conveyor');
+      } else if (step === 'back') {
+        if (column === 'COOKING') setColumn('PENDING');
+        else if (button === 'LEFT') navigate('/kitchen/stop-list');
+      } else if (step === 'select' && focused && orders.isSuccess) {
+        setChoice(0);
+        setDetail({
+          id: focused.id,
+          version: focused.version,
+          mode: 'actions',
+        });
+      }
+    },
+  });
   const [now, setNow] = useState(Date.now),
     [sound, setSound] = useState(false),
     [fresh, setFresh] = useState<number | null>(null);
@@ -137,6 +314,9 @@ export default function KitchenPage() {
           </p>
         </div>
         <div className="kds-tools">
+          <Link className="button button-secondary" to="/kitchen/conveyor">
+            Готовы к отправке
+          </Link>
           <Button
             variant="secondary"
             onClick={() => {
@@ -179,7 +359,7 @@ export default function KitchenPage() {
       {orders.isPending ? (
         <Loading label="Синхронизируем заказы…" />
       ) : (
-        <div className="kanban">
+        <div className="kanban" ref={navRoot}>
           {(['PENDING', 'COOKING'] as const).map((status) => {
             const list = orders.data?.filter((o) => o.status === status) ?? [];
             return (
@@ -200,6 +380,23 @@ export default function KitchenPage() {
                         order={order}
                         now={now}
                         fresh={fresh === order.id}
+                        selected={
+                          selections.marker(String(order.id))[
+                            'data-controller-selected'
+                          ] === 'true'
+                        }
+                        busy={mutation.isPending}
+                        select={() => {
+                          setColumn(status);
+                          if (column === status)
+                            selections.select(String(order.id));
+                        }}
+                        update={(action) =>
+                          mutation.mutate(
+                            { id: order.id, action },
+                            { onError: (e) => toast.error(errorMessage(e)) },
+                          )
+                        }
                       />
                     ))}
                   </div>
@@ -222,6 +419,50 @@ export default function KitchenPage() {
           })}
         </div>
       )}
+      {detail && (
+        <Dialog
+          open
+          title={'Заказ #' + detail.id}
+          description={
+            detail.mode === 'details' ? 'Состав заказа' : 'Выберите действие'
+          }
+          onOpenChange={(open) => {
+            if (!open) setDetail(undefined);
+          }}
+        >
+          {!detailOrder ? (
+            <p className="hw-notice" role="alert">
+              Заказ изменился. Закройте окно и проверьте список.
+            </p>
+          ) : detail.mode === 'details' ? (
+            <ul className="hw-attempts">
+              {detailOrder.items.map((item) => (
+                <li key={item.menuItemId}>
+                  {item.quantity} × {item.menuItemName}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="hw-settings">
+              {options.map((option, index) => (
+                <Button
+                  key={option}
+                  variant="secondary"
+                  data-controller-selected={
+                    (hardware.phase === 'bound' && index === choice) ||
+                    undefined
+                  }
+                  disabled={mutation.isPending}
+                  onClick={() => choose(option)}
+                >
+                  {labels[option]}
+                </Button>
+              ))}
+            </div>
+          )}
+        </Dialog>
+      )}
+      <ConfirmAction action={confirmation} current={current} />
     </>
   );
 }

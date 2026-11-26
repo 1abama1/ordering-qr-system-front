@@ -1,5 +1,13 @@
 # Проверка Restaurant QR Frontend
 
+## Аппаратная интеграция · 25 ноября 2026
+
+На Node 22.22.2 прошли `npm run typecheck`, `npm run lint`, `npm run test:run` (55 тестов), `npm run build`, `npm run build:vercel` и `npm run test:e2e` (16 тестов Chrome). Проверка Vercel использовала тестовые HTTPS/WSS значения. Текущий `dist` собран для same-origin backend. Из lockfile удалён лишний абсолютный Windows-путь. При сетевом сбое npm вручную восстановлен закреплённый Windows binding Rolldown с проверкой SHA‑512.
+
+Скрипт `scripts/test-hardware-local.ps1` прошёл все три Playwright-сценария на настоящем Spring Boot, PostgreSQL 17.12 и STOMP. Программный Gateway использовал Device API. Проверены pairing, конфликт привязки двух вкладок, доставка YES в первую вкладку, подтверждение заказа, серверная станция 4 и событие ARRIVED. Два прежних теста проверили QR, восстановление checkout после потери ответа, кухню, стоп-лист, администрирование и RBAC.
+
+Backend verify прошёл 96 тестов. Rust `gateway-core` прошёл 26 тестов, включая полный heartbeat и прежний serial simulation. Физический Arduino, COM, мотор и датчики требуют отдельной приёмки. Сценарий и окружение описаны в [TESTING.md](TESTING.md).
+
 20 октября 2026, Asia/Omsk. Это локальный MVP с настоящим backend; production/Compose приёмка не объявляется завершённой.
 
 ## A. Implemented Features

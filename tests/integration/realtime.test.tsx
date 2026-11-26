@@ -88,6 +88,7 @@ it('waits for every receipt, sends JWT only in CONNECT, and resyncs on reconnect
   });
   expect(client.connectHeaders).toEqual({
     Authorization: 'Bearer test-only-token',
+    browserClientInstanceId: expect.any(String),
   });
   expect(api.menu).not.toHaveBeenCalled();
   await act(async () => {

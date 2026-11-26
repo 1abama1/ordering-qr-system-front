@@ -1,5 +1,17 @@
 # Testing
 
+## Hardware acceptance
+
+`npm run test:run` запускает навигацию и валидацию событий, REST contract tests с MSW и регрессию приложения. `npm run test:e2e` проверяет экран в Chrome с управляемыми STOMP/REST fixtures, включая двойной YES, retry с тем же key, reconnect, конфликт привязки и адаптивную вёрстку.
+
+Для сквозной проверки соберите актуальный JAR соседнего backend, настройте его выделенный Windows PostgreSQL cluster по backend docs и запустите:
+
+```powershell
+.\scripts\test-hardware-local.ps1 -JdkHome '<путь к JDK 21>'
+```
+
+Скрипт создаёт отдельную пустую БД, запускает backend только на loopback и открывает Playwright с HTTP Gateway test client. Hardware-тест проверяет реальные enrollment, два браузерных CONNECT, конфликт привязки, доставку YES через STOMP, авторитетную станцию и ARRIVED. В том же прогоне выполняются прежние сценарии QR, checkout, кухни, стоп-листа и администрирования. Стенд сохраняет данные тестовой БД. Для физической приёмки отдельно подключите Arduino, датчики и реальный Gateway в тестовом окружении ресторана.
+
 ## Commands
 
 - npm ci — воспроизводимая установка по lockfile.

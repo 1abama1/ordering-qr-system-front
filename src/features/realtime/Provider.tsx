@@ -11,7 +11,11 @@ import {
   staffMenuOptions,
 } from '../menu/queries';
 import { createDirtySync, EventDeduplicator } from './sync';
-import { RealtimeContext, type ConnectionState } from './context';
+import {
+  RealtimeContext,
+  type ConnectionState,
+  type StaffTransport,
+} from './context';
 import { playNewOrder } from '../kitchen/sound';
 export function RealtimeProvider({
   session,
@@ -23,10 +27,14 @@ export function RealtimeProvider({
   const qc = useQueryClient();
   const [state, setState] = useState<ConnectionState>('connecting');
   const [generation, setGeneration] = useState(0);
+  const [staffTransport, setStaffTransport] = useState<StaffTransport>();
+  const [browserId] = useState(secureUuid);
   const seen = useRef(new EventDeduplicator());
   useEffect(() => {
     let disposed = false,
-      confirmed = false;
+      confirmed = false,
+      connection = 0,
+      socketOpen = false;
     const timers = new Set<ReturnType<typeof setTimeout>>();
     const sync = createDirtySync(
       async () => {
@@ -76,11 +84,62 @@ export function RealtimeProvider({
       debug: () => {},
       beforeConnect: () => {
         client.connectHeaders = session
-          ? { Authorization: `Bearer ${session.accessToken}` }
+          ? {
+              Authorization: `Bearer ${session.accessToken}`,
+              browserClientInstanceId: browserId,
+            }
           : {};
       },
       onConnect: () => {
         if (disposed) return;
+        socketOpen = true;
+        const currentConnection = ++connection;
+        const available = () =>
+          !disposed &&
+          socketOpen &&
+          connection === currentConnection &&
+          navigator.onLine &&
+          !!session &&
+          Date.parse(session.expiresAt) > Date.now();
+        if (session)
+          setStaffTransport({
+            browserId,
+            available,
+            subscribe(destination, message, ready, timeout) {
+              if (!available()) {
+                timeout();
+                return () => {};
+              }
+              const receipt = secureUuid();
+              let closed = false;
+              const timer = setTimeout(() => {
+                timers.delete(timer);
+                close();
+                timeout();
+              }, 5000);
+              timers.add(timer);
+              client.watchForReceipt(receipt, () => {
+                clearTimeout(timer);
+                timers.delete(timer);
+                if (!closed && available()) ready();
+              });
+              const subscription = client.subscribe(
+                destination,
+                (frame) => {
+                  if (!closed && available()) message(frame.body);
+                },
+                { receipt },
+              );
+              function close() {
+                if (closed) return;
+                closed = true;
+                clearTimeout(timer);
+                timers.delete(timer);
+                if (available()) subscription?.unsubscribe();
+              }
+              return close;
+            },
+          });
         confirmed = false;
         clearReceipts();
         const destinations = session
@@ -137,18 +196,28 @@ export function RealtimeProvider({
         }
       },
       onWebSocketClose: () => {
+        socketOpen = false;
         confirmed = false;
         clearReceipts();
-        if (!disposed) setState(navigator.onLine ? 'degraded' : 'offline');
+        if (!disposed) {
+          setStaffTransport(undefined);
+          setState(navigator.onLine ? 'degraded' : 'offline');
+        }
       },
       onStompError: () => {
         if (!disposed) {
+          socketOpen = false;
+          setStaffTransport(undefined);
           setState('degraded');
           client.forceDisconnect();
         }
       },
       onWebSocketError: () => {
-        if (!disposed) setState(navigator.onLine ? 'degraded' : 'offline');
+        socketOpen = false;
+        if (!disposed) {
+          setStaffTransport(undefined);
+          setState(navigator.onLine ? 'degraded' : 'offline');
+        }
       },
     });
     client.activate();
@@ -177,10 +246,14 @@ export function RealtimeProvider({
       void qc.cancelQueries({ queryKey: ['catalog'] });
       if (session) void qc.cancelQueries({ queryKey: ['staff'] });
     };
-  }, [qc, session, generation]);
+  }, [qc, session, generation, browserId]);
   return (
     <RealtimeContext.Provider
-      value={{ state, retry: () => setGeneration((g) => g + 1) }}
+      value={{
+        state,
+        staffTransport,
+        retry: () => setGeneration((g) => g + 1),
+      }}
     >
       {children}
     </RealtimeContext.Provider>

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
 import { toast } from 'sonner';
@@ -8,29 +9,43 @@ import type { MenuItem } from '../../shared/api/contracts';
 import { errorMessage } from '../../shared/api/errors';
 import { money } from '../../shared/lib/money';
 import { Switch } from '../../shared/components/ui/switch';
+import { ConfirmAction } from '../../features/hardware/ConfirmAction';
+import {
+  useConfirmAction,
+  type ActionPrompt,
+} from '../../features/hardware/confirm';
+import {
+  useControllerInput,
+  useHardware,
+} from '../../features/hardware/context';
+import { confirmHints, listHints } from '../../features/hardware/input';
+import { intent, useSelection } from '../../features/hardware/navigation';
 import {
   Empty,
   ErrorState,
   Loading,
 } from '../../shared/components/feedback/Feedback';
-function StopRow({ item, category }: { item: MenuItem; category?: string }) {
-  const qc = useQueryClient();
-  const mutation = useMutation({
-    mutationFn: (value: boolean) => api.availability(item.id, value),
-    onSuccess: async () => {
-      await Promise.all([
-        qc.invalidateQueries({ queryKey: staffMenuOptions.queryKey }),
-        qc.invalidateQueries({ queryKey: ['catalog'] }),
-      ]);
-      toast.success('Наличие обновлено');
-    },
-    onError: (e) => {
-      toast.error(errorMessage(e));
-      void qc.invalidateQueries({ queryKey: staffMenuOptions.queryKey });
-    },
-  });
+function StopRow({
+  item,
+  category,
+  selected,
+  busy,
+  select,
+  update,
+}: {
+  item: MenuItem;
+  category?: string;
+  selected: boolean;
+  busy: boolean;
+  select(): void;
+  update(value: boolean): void;
+}) {
   return (
-    <div className="stop-row">
+    <div
+      className="stop-row"
+      onFocus={select}
+      data-controller-selected={selected || undefined}
+    >
       <div>
         <h3>{item.name}</h3>
         <span className="muted small">
@@ -43,8 +58,8 @@ function StopRow({ item, category }: { item: MenuItem; category?: string }) {
       </span>
       <Switch
         checked={item.isAvailable}
-        disabled={mutation.isPending || !item.isActive}
-        onCheckedChange={(v) => mutation.mutate(v)}
+        disabled={busy || !item.isActive}
+        onCheckedChange={update}
         label={`Наличие: ${item.name}`}
       />
     </div>
@@ -53,6 +68,25 @@ function StopRow({ item, category }: { item: MenuItem; category?: string }) {
 export default function StopListPage() {
   const menu = useQuery(staffMenuOptions),
     catalog = useCatalog();
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const hardware = useHardware();
+  const confirm = useConfirmAction();
+  const [target, setTarget] = useState<MenuItem>();
+  const mutation = useMutation({
+    mutationFn: ({ id, value }: { id: number; value: boolean }) =>
+      api.availability(id, value),
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: staffMenuOptions.queryKey }),
+        qc.invalidateQueries({ queryKey: ['catalog'] }),
+      ]);
+      toast.success('Наличие обновлено');
+    },
+    onError: () => {
+      void qc.invalidateQueries({ queryKey: staffMenuOptions.queryKey });
+    },
+  });
   const [search, setSearch] = useState(''),
     [onlyStop, setOnlyStop] = useState(false);
   const list =
@@ -61,6 +95,60 @@ export default function StopListPage() {
         m.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()) &&
         (!onlyStop || !m.isAvailable),
     ) ?? [];
+  const navRoot = useRef<HTMLDivElement>(null);
+  const selection = useSelection(
+    navRoot,
+    list.map((item) => String(item.id)),
+    'stop-list',
+    hardware.phase === 'bound' && !hardware.prefs.testing,
+  );
+  function describe(item: MenuItem): ActionPrompt {
+    const live = list.find((row) => row.id === item.id);
+    const value = !item.isAvailable;
+    return {
+      key: 'stop-list/' + item.id + '/' + item.version,
+      title: value ? 'Вернуть блюдо в меню' : 'Добавить в стоп-лист',
+      description: item.name,
+      confirmLabel: value ? 'Вернуть в меню' : 'Добавить в стоп-лист',
+      disabled:
+        !menu.isSuccess ||
+        !live?.isActive ||
+        live.version !== item.version ||
+        live.isAvailable !== item.isAvailable ||
+        mutation.isPending
+          ? 'Данные блюда изменились.'
+          : undefined,
+      run: () => mutation.mutateAsync({ id: item.id, value }),
+    };
+  }
+  const current = target && confirm.prompt ? describe(target) : undefined;
+  useControllerInput({
+    key: confirm.prompt?.key ?? 'stop-list',
+    label: confirm.prompt ? 'Действие с блюдом' : 'Стоп-лист',
+    hints: confirm.prompt ? confirmHints : listHints,
+    modal: !!confirm.prompt,
+    repeat: !confirm.prompt,
+    handle(button) {
+      if (confirm.prompt) {
+        const step = intent('confirmation', button);
+        if (step === 'confirm') confirm.submit(current);
+        if (step === 'back') confirm.close();
+        return;
+      }
+      const step = intent('list', button);
+      if (step === 'previous' || step === 'next')
+        selection.step(step === 'next' ? 1 : -1);
+      else if (step === 'back') navigate('/kitchen/conveyor');
+      else if (step === 'forward') navigate('/kitchen');
+      else if (step === 'select' && menu.isSuccess) {
+        const item = list.find((row) => String(row.id) === selection.selected);
+        if (item?.isActive) {
+          setTarget(item);
+          confirm.open(describe(item));
+        }
+      }
+    },
+  });
   return (
     <>
       <div className="kds-heading">
@@ -105,11 +193,24 @@ export default function StopListPage() {
       {menu.isPending ? (
         <Loading />
       ) : list.length ? (
-        <div className="stop-list">
+        <div className="stop-list" ref={navRoot}>
           {list.map((item) => (
             <StopRow
               key={item.id}
               item={item}
+              selected={
+                selection.marker(String(item.id))[
+                  'data-controller-selected'
+                ] === 'true'
+              }
+              busy={mutation.isPending}
+              select={() => selection.select(String(item.id))}
+              update={(value) =>
+                mutation.mutate(
+                  { id: item.id, value },
+                  { onError: (e) => toast.error(errorMessage(e)) },
+                )
+              }
               category={
                 catalog.data?.categories.find((c) => c.id === item.categoryId)
                   ?.name
@@ -123,6 +224,7 @@ export default function StopListPage() {
           text="Измените фильтры или добавьте блюда в панели администратора."
         />
       )}
+      <ConfirmAction action={confirm} current={current} />
     </>
   );
 }

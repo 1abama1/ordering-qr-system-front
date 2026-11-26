@@ -42,7 +42,7 @@ export default function LoginPage() {
       const state = z.object({ from: z.string() }).safeParse(location.state);
       const from = state.success ? state.data.from : '';
       const allowed =
-        /^\/(kitchen(?:\/stop-list)?|admin(?:\/(?:menu|categories|tables|staff))?)$/.test(
+        /^\/(kitchen(?:\/(?:stop-list|conveyor))?|admin(?:\/(?:menu|categories|tables|staff|hardware))?)$/.test(
           from,
         ) &&
         (staff.role === 'ADMIN' || from.startsWith('/kitchen'));

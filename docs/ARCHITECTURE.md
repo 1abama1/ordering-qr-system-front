@@ -1,5 +1,11 @@
 # Architecture and ownership
 
+## Hardware
+
+Кухонный layout содержит HardwareProvider для привязки и временного ввода. RealtimeProvider владеет STOMP-транспортом и receipts. На текущем соединении добавляются статусная и одна приватная подписка. Connection generation ограничивает время жизни подписок, а React хранит binding и последние нажатия в памяти вкладки. В TanStack Query хранятся снимки устройств, очереди, команд и аудита. Статусные события запускают повторное чтение REST.
+
+Навигация вычисляет переход из кнопки и контекста страницы. Сохранённый ID удерживает выделение при обновлении, версия проверяется перед подтверждением. Процедуры заказа и stop-list используют обычные REST mutations независимо от метода ввода. Guest layout загружает меню и заказ без аппаратного API. [Контракт](HARDWARE_API_CONTRACT.md)
+
 React 19 + TypeScript strict, Vite, Tailwind 4, React Router, TanStack Query, Axios, STOMP, Zustand, React Hook Form/Zod, Radix/shadcn-style local primitives, Sonner and Lucide.
 
 ## Data flow
