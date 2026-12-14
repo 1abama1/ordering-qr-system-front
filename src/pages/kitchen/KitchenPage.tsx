@@ -34,6 +34,7 @@ function OrderCard({
   fresh,
   selected,
   busy,
+  processing,
   update,
   select,
 }: {
@@ -42,6 +43,7 @@ function OrderCard({
   fresh: boolean;
   selected: boolean;
   busy: boolean;
+  processing: boolean;
   update(action: 'cook' | 'complete'): void;
   select(): void;
 }) {
@@ -51,10 +53,14 @@ function OrderCard({
       className={`order-card ${fresh ? 'new-order' : ''}`}
       data-controller-selected={selected || undefined}
       onFocus={select}
+      aria-busy={processing || undefined}
     >
       <div className="order-card-head">
         <div>
-          <span className="order-number">ЗАКАЗ #{order.id}</span>
+          <span className="order-number">
+            Заказ #{order.id}
+            {fresh && <b className="order-new">Новый</b>}
+          </span>
           <h3>
             Столик <b>{order.tableNumber}</b>
           </h3>
@@ -64,6 +70,7 @@ function OrderCard({
         >
           <Clock3 size={14} />
           {elapsedLabel(age)}
+          {age >= 600 && <b>Просрочен</b>}
         </span>
       </div>
       <div className="order-items">
@@ -86,6 +93,11 @@ function OrderCard({
         </span>
         <span>{money(order.totalAmount)}</span>
       </div>
+      {processing && (
+        <p className="order-pending" role="status">
+          Обновляем заказ…
+        </p>
+      )}
       <div className="order-actions">
         {order.status === 'PENDING' && (
           <Button disabled={busy} onClick={() => update('cook')}>
@@ -295,15 +307,20 @@ export default function KitchenPage() {
       clearTimeout(timer);
     };
   }, []);
+  const lanes = [
+    { id: 'kitchen-pending', label: 'Новые заказы', status: 'PENDING' },
+    { id: 'kitchen-cooking', label: 'Готовятся', status: 'COOKING' },
+  ] as const;
+  const board = lanes.map((lane) => ({
+    ...lane,
+    orders: orders.data?.filter((order) => order.status === lane.status) ?? [],
+  }));
+
   return (
     <>
       <div className="kds-heading">
         <div>
-          <span className="eyebrow">ВСЁ ПОД КОНТРОЛЕМ</span>
-          <h1>
-            Кухня в работе
-            <span className="active-count">{orders.data?.length ?? '—'}</span>
-          </h1>
+          <h1>Заказы кухни</h1>
           <p className="muted">
             По времени поступления ·{' '}
             {new Intl.DateTimeFormat('ru', {
@@ -319,6 +336,7 @@ export default function KitchenPage() {
           </Link>
           <Button
             variant="secondary"
+            aria-pressed={sound}
             onClick={() => {
               void enableSound()
                 .then(() => setSound(true))
@@ -359,17 +377,24 @@ export default function KitchenPage() {
       {orders.isPending ? (
         <Loading label="Синхронизируем заказы…" />
       ) : (
-        <div className="kanban" ref={navRoot}>
-          {(['PENDING', 'COOKING'] as const).map((status) => {
-            const list = orders.data?.filter((o) => o.status === status) ?? [];
-            return (
+        <div className="kds-board">
+          <nav className="kds-lane-links" aria-label="Очереди заказов">
+            {board.map(({ id, label, orders }) => (
+              <a href={`#${id}`} key={id}>
+                {label} <b>{orders.length}</b>
+              </a>
+            ))}
+          </nav>
+          <div className="kanban" ref={navRoot}>
+            {board.map(({ id, label, status, orders: list }) => (
               <section
                 className={`kanban-column ${status.toLowerCase()}`}
                 key={status}
+                id={id}
+                aria-labelledby={`${id}-title`}
               >
                 <div className="kanban-title">
-                  <span className="status-dot" />
-                  <h2>{status === 'PENDING' ? 'Новые заказы' : 'Готовятся'}</h2>
+                  <h2 id={`${id}-title`}>{label}</h2>
                   <b>{list.length}</b>
                 </div>
                 {list.length ? (
@@ -386,6 +411,10 @@ export default function KitchenPage() {
                           ] === 'true'
                         }
                         busy={mutation.isPending}
+                        processing={
+                          mutation.isPending &&
+                          mutation.variables.id === order.id
+                        }
                         select={() => {
                           setColumn(status);
                           if (column === status)
@@ -415,8 +444,8 @@ export default function KitchenPage() {
                   />
                 )}
               </section>
-            );
-          })}
+            ))}
+          </div>
         </div>
       )}
       {detail && (

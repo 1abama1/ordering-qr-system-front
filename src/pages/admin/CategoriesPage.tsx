@@ -83,9 +83,8 @@ export default function CategoriesPage() {
     <>
       <div className="page-heading">
         <div>
-          <span className="eyebrow">ПОРЯДОК В МЕНЮ</span>
           <h1>Категории</h1>
-          <p className="muted">Помогите гостям быстрее найти любимое.</p>
+          <p className="muted">Порядок разделов в гостевом меню.</p>
         </div>
         <Button onClick={() => setEditing(null)}>
           <Plus size={18} />

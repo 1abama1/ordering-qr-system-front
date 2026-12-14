@@ -97,3 +97,26 @@ it('uses separate backend and local observations for offline, firmware, serial a
     false,
   );
 });
+
+it('requires HOME in timed mode and never presents an estimate as a confirmed station', () => {
+  const timed = gateway({
+    capabilities: ['BUTTONS', 'CONVEYOR', 'TIMED_CONVEYOR'],
+    currentPosition: null,
+    homeConfirmed: true,
+  });
+  expect(deviceBlock(timed, true)).toBeUndefined();
+  expect(deviceBlock({ ...timed, homeConfirmed: false }, true)).toContain(
+    'HOME',
+  );
+  expect(
+    deviceBlock(
+      {
+        ...timed,
+        homeConfirmed: false,
+        estimatedPosition: 4,
+        conveyorState: 'TIMED_DONE',
+      },
+      true,
+    ),
+  ).toContain('прибытие');
+});

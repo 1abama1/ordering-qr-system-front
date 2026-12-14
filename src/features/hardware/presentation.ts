@@ -5,8 +5,9 @@ export const commandLabels: Record<Command['status'], string> = {
   LEASED: 'Выдана Gateway',
   DISPATCHED: 'Ожидает Arduino',
   ACKNOWLEDGED: 'Подтверждена Arduino',
-  MOVING: 'В движении',
-  ARRIVED: 'Прибыл',
+  MOVING: 'Заказ движется',
+  TIMED_DONE: 'Двигатель остановлен по таймеру',
+  ARRIVED: 'Заказ прибыл',
   SUCCEEDED: 'Выполнена',
   FAILED: 'Сбой',
   CANCELLED: 'Отменена',
@@ -20,9 +21,10 @@ export const deliveryLabels: Record<
   NOT_REQUESTED: 'Ожидает отправки',
   QUEUED: 'В очереди',
   DISPATCHED: 'Команда передана',
-  MOVING: 'В пути',
-  ARRIVED: 'Прибыл',
-  PICKED_UP: 'Получен',
+  MOVING: 'Заказ движется',
+  TIMED_DONE: 'Ожидается подтверждение прибытия',
+  ARRIVED: 'Заказ прибыл',
+  PICKED_UP: 'Заказ получен',
   FAILED: 'Сбой доставки',
   CANCELLED: 'Отменена',
   NEEDS_INSPECTION: 'Требуется проверка',
@@ -30,11 +32,14 @@ export const deliveryLabels: Record<
 export const motionLabels: Record<Device['conveyorState'], string> = {
   DISCONNECTED: 'Нет связи с устройством',
   INITIALIZING: 'Инициализация',
-  READY: 'Готов',
-  MOVING: 'В движении',
+  AWAITING_HOME: 'Ожидание установки заказа',
+  CALIBRATING: 'Калибровка',
+  READY: 'Конвейер готов',
+  MOVING: 'Заказ движется',
+  TIMED_DONE: 'Двигатель остановлен по таймеру',
   ARRIVED: 'На станции',
   FAULT: 'Ошибка',
-  E_STOP: 'Аппаратный стоп',
+  E_STOP: 'Аварийная остановка',
   NEEDS_INSPECTION: 'Требуется проверка',
 };
 export const movingStates = new Set([
@@ -43,6 +48,7 @@ export const movingStates = new Set([
   'DISPATCHED',
   'ACKNOWLEDGED',
   'MOVING',
+  'TIMED_DONE',
 ]);
 export function deviceBlock(
   device: Device | undefined,
@@ -64,6 +70,18 @@ export function deviceBlock(
     return 'Конвейер сообщил об ошибке. Проверьте оборудование.';
   if (device.conveyorState === 'MOVING' || device.activeCommandId)
     return 'Конвейер выполняет команду.';
+  if (device.capabilities.includes('TIMED_CONVEYOR')) {
+    if (device.conveyorState === 'TIMED_DONE')
+      return 'Проверьте прибытие во вкладке «В пути». Перед новой отправкой подтвердите HOME в Gateway.';
+    if (!device.homeConfirmed || device.conveyorState !== 'READY')
+      return 'Установите заказ в загрузочную позицию и подтвердите HOME в Gateway.';
+    if (
+      !device.safeToAcceptCommands &&
+      !device.paused &&
+      device.mappings.length === 6
+    )
+      return 'Gateway ещё не подтвердил готовность к отправке.';
+  }
   if (device.paused) return 'Приём команд приостановлен в Gateway.';
   if (device.mappings.length !== 6)
     return 'Администратор должен назначить все шесть станций.';

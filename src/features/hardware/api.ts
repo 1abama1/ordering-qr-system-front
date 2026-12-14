@@ -120,6 +120,12 @@ export const hardwareApi = {
     ),
   deliveries: (orderId: number, signal?: AbortSignal) =>
     read(z.array(deliverySchema), path + '/deliveries', signal, { orderId }),
+  arrival: (id: string) =>
+    post(
+      deliverySchema,
+      path + '/deliveries/' + encodeURIComponent(id) + '/arrival',
+      { confirmed: true },
+    ),
   pickup: (id: string) =>
     post(
       deliverySchema,
@@ -147,7 +153,7 @@ const messages: Record<string, string> = {
   DEVICE_OFFLINE:
     'Gateway вне сети. Проверьте компьютер кухни и его подключение.',
   DEVICE_NOT_READY:
-    'Конвейер не готов. Проверьте Arduino, датчики и паузу Gateway.',
+    'Конвейер не готов. Проверьте Arduino, начальное положение и паузу Gateway.',
   DEVICE_REVOKED: 'Устройство отозвано. Обратитесь к администратору.',
   CONTROL_SESSION_BUSY:
     'Пульт привязан к другому экрану. Освободите его в той вкладке.',

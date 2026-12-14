@@ -134,14 +134,15 @@ export function Stations({
   target?: number | null;
   order?: number | null;
 }) {
-  const current =
+  const visible =
     fresh &&
     device?.connectionStatus === 'ONLINE' &&
     device.serialConnected &&
     device.arduinoDetected &&
-    device.firmwareCompatible
-      ? device.currentPosition
-      : undefined;
+    device.firmwareCompatible;
+  const current = visible ? device.currentPosition : null;
+  const estimate = visible ? device.estimatedPosition : null;
+  const home = visible && device.homeConfirmed;
   return (
     <section
       className="hw-panel hw-station-panel"
@@ -149,8 +150,14 @@ export function Stations({
     >
       <div className="hw-panel-heading">
         <h2>Станции доставки</h2>
-        <span className="hw-pill">
-          {current ? 'Позиция ' + current : 'Позиция неизвестна'}
+        <span className="hw-pill" data-known={!!current || !!home}>
+          {home
+            ? 'HOME подтверждён'
+            : estimate
+              ? 'Расчётная станция ' + estimate
+              : current
+                ? 'Текущая позиция ' + current
+                : 'Позиция неизвестна'}
         </span>
       </div>
       <ol className="hw-stations">
@@ -166,6 +173,7 @@ export function Stations({
             >
               <span>Станция {station}</span>
               <b>{table ? 'Столик ' + table : 'Не назначен'}</b>
+              {station === estimate && <small>Расчётная позиция</small>}
               {station === current && <small>Текущая позиция</small>}
               {station === target && (
                 <small>Цель{order ? ' · заказ #' + order : ''}</small>
@@ -174,6 +182,14 @@ export function Stations({
           );
         })}
       </ol>
+      <div className="hw-station-legend" aria-hidden="true">
+        <span>
+          {device?.capabilities.includes('TIMED_CONVEYOR')
+            ? 'По таймеру'
+            : 'Текущая позиция'}
+        </span>
+        <span>Цель</span>
+      </div>
     </section>
   );
 }

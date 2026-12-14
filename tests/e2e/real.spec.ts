@@ -20,7 +20,7 @@ async function login(page: Page) {
     .fill(process.env.TEST_ADMIN_PASSWORD!);
   await page.getByRole('button', { name: 'Войти в систему' }).click();
   await expect(
-    page.getByRole('heading', { name: /Всё начинается/ }),
+    page.getByRole('heading', { name: /Обзор ресторана/ }),
   ).toBeVisible();
 }
 test('real QR, lost response replay, KDS, stop-list, security and responsive screens', async ({
@@ -85,7 +85,7 @@ test('real QR, lost response replay, KDS, stop-list, security and responsive scr
     .first()
     .click();
   await expect(
-    staff.getByRole('heading', { name: /Кухня в работе/ }),
+    staff.getByRole('heading', { name: /Заказы кухни/ }),
   ).toBeVisible();
   await expect(staff.getByText('Онлайн', { exact: true })).toBeVisible();
   await guest.goto('/menu' + new URL(qr.url).search);
@@ -226,7 +226,7 @@ test('real QR, lost response replay, KDS, stop-list, security and responsive scr
   await staff.screenshot({ path: '.local/real-kitchen.png', fullPage: true });
   await staff.getByRole('link', { name: 'Управление', exact: true }).click();
   await expect(
-    staff.getByRole('heading', { name: /Всё начинается/ }),
+    staff.getByRole('heading', { name: /Обзор ресторана/ }),
   ).toBeVisible();
   for (const width of [320, 375, 390, 768, 1024, 1440, 1920]) {
     await staff.setViewportSize({ width, height: 900 });
@@ -248,7 +248,7 @@ test('real QR, lost response replay, KDS, stop-list, security and responsive scr
   await staff.getByRole('button', { name: 'Закрыть', exact: true }).click();
   await staff.getByRole('button', { name: 'Выйти', exact: true }).click();
   await expect(
-    staff.getByRole('heading', { name: 'С возвращением' }),
+    staff.getByRole('heading', { name: 'Вход для сотрудников' }),
   ).toBeVisible();
   await expect.poll(() => wsStates.every(Boolean)).toBe(true);
   expect(errors).toEqual([]);
@@ -435,7 +435,7 @@ test('real admin CRUD, table QR lifecycle and kitchen security', async ({
     .getByRole('button', { name: 'Создать сотрудника', exact: true })
     .click();
   await expect(
-    page.getByText(`Сотрудник ${username} создан. Роль: KITCHEN.`, {
+    page.getByText(`Сотрудник ${username} создан. Роль — кухня.`, {
       exact: true,
     }),
   ).toBeVisible();
@@ -458,7 +458,7 @@ test('real admin CRUD, table QR lifecycle and kitchen security', async ({
   await kitchen.getByLabel('Пароль', { exact: true }).fill(password);
   await kitchen.getByRole('button', { name: 'Войти в систему' }).click();
   await expect(
-    kitchen.getByRole('heading', { name: /Кухня в работе/ }),
+    kitchen.getByRole('heading', { name: /Заказы кухни/ }),
   ).toBeVisible();
   await kitchen.evaluate(() => {
     history.pushState({}, '', '/admin');

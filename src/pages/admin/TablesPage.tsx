@@ -46,14 +46,12 @@ function TableRow({
   });
   return (
     <article className="table-card">
-      <div>
-        <span className="eyebrow">СТОЛИК</span>
-        <strong>{String(table.number).padStart(2, '0')}</strong>
+      <div className="table-card-title">
+        <h2>Столик {table.number}</h2>
         <span className={`badge ${table.isActive ? 'available' : ''}`}>
           {table.isActive ? 'Активен' : 'Неактивен'}
         </span>
       </div>
-      <QrCode size={47} strokeWidth={0.9} />
       <div className="table-card-bottom">
         <Switch
           checked={table.isActive}
@@ -234,7 +232,6 @@ export default function TablesPage() {
     <>
       <div className="page-heading">
         <div>
-          <span className="eyebrow">КАЖДОМУ ГОСТЮ — СВОЁ МЕСТО</span>
           <h1>Столики и QR-коды</h1>
           <p className="muted">
             Управляйте столиками и печатайте актуальные коды меню.

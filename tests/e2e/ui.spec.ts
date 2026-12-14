@@ -123,13 +123,13 @@ test('rejects bad QR, protects admin routes and restricts kitchen role', async (
   ).toBeVisible();
   await page.goto('/admin/menu');
   await expect(
-    page.getByRole('heading', { name: 'С возвращением' }),
+    page.getByRole('heading', { name: 'Вход для сотрудников' }),
   ).toBeVisible();
   await page.getByLabel('Логин').fill('test-kitchen');
   await page.getByLabel('Пароль', { exact: true }).fill('test-only-password');
   await page.getByRole('button', { name: 'Войти в систему' }).click();
   await expect(
-    page.getByRole('heading', { name: /Кухня в работе/ }),
+    page.getByRole('heading', { name: /Заказы кухни/ }),
   ).toBeVisible();
   // SPA navigation preserves the in-memory role.
   await page.evaluate(() => {

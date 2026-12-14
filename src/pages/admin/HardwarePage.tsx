@@ -28,6 +28,7 @@ const auditNames: Record<string, string> = {
   COMMAND_LEASED: 'Команда выдана',
   NEEDS_INSPECTION: 'Требуется проверка',
   DELIVERY_PICKED_UP: 'Получение подтверждено',
+  DELIVERY_ARRIVED: 'Оператор подтвердил прибытие',
   MAPPING_UPDATED: 'Станции назначены',
   INSPECTION_CONFIRMED: 'Проверка подтверждена',
 };
@@ -255,7 +256,9 @@ export default function HardwarePage() {
       key: kind + '/' + id,
       title: inspect ? 'Подтвердить проверку' : 'Отозвать Gateway',
       description: inspect
-        ? 'Проверьте физическое положение и отсутствие движения. Оставьте Gateway на паузе.'
+        ? device?.capabilities.includes('TIMED_CONVEYOR')
+          ? 'Поставьте Gateway на паузу. Проверьте механизм, подтвердите HOME и осмотр в локальном приложении.'
+          : 'Проверьте физическое положение и отсутствие движения. Оставьте Gateway на паузе.'
         : 'Доступ устройства и привязка пульта будут прекращены. Проверьте физическое состояние оборудования.',
       confirmLabel: inspect ? 'Оборудование проверено' : 'Отозвать доступ',
       run: async () => {
@@ -272,10 +275,6 @@ export default function HardwarePage() {
     <div className="hw-workspace">
       <header className="hw-heading">
         <div>
-          <span className="hw-kicker">
-            <Cpu size={16} />
-            Устройства ресторана
-          </span>
           <h1>Оборудование</h1>
           <p>Регистрация Gateway, станции доставки и диагностика.</p>
         </div>

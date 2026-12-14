@@ -6,6 +6,7 @@ import {
   LogOut,
   UtensilsCrossed,
 } from 'lucide-react';
+import { env } from '../../shared/config/env';
 import { useAuth } from '../../features/auth/store';
 import { RealtimeProvider } from '../../features/realtime/Provider';
 import { Button } from '../../shared/components/ui/button';
@@ -26,10 +27,11 @@ export default function StaffLayout() {
                 <ChefHat size={24} />
               </span>
               <span>
-                DASTOR<small>кухонный дисплей</small>
+                {env.restaurant}
+                <small>Кухонный дисплей</small>
               </span>
             </Link>
-            <nav>
+            <nav aria-label="Разделы кухни">
               <NavLink to="/kitchen" end>
                 <ChefHat size={17} />
                 Заказы

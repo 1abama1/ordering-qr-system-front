@@ -79,7 +79,7 @@ it('denies an invalid QR and cannot manually select a table', async () => {
 it('guards unauthenticated staff and prevents kitchen role opening admin', async () => {
   history.replaceState({}, '', '/admin/menu');
   render(<App />);
-  await screen.findByRole('heading', { name: 'С возвращением' });
+  await screen.findByRole('heading', { name: 'Вход для сотрудников' });
   expect(location.pathname).toBe('/staff/login');
 });
 it('authenticates through login and /me then opens allowed kitchen destination', async () => {
@@ -95,7 +95,7 @@ it('authenticates through login and /me then opens allowed kitchen destination',
   await user.type(await screen.findByLabelText('Логин'), 'kitchen');
   await user.type(screen.getByLabelText('Пароль'), 'test-password');
   await user.click(screen.getByRole('button', { name: 'Войти в систему' }));
-  await screen.findByRole('heading', { name: /Кухня в работе/ });
+  await screen.findByRole('heading', { name: /Заказы кухни/ });
   expect(sessionStorage.getItem('accessToken')).toBeNull();
   await user.click(screen.getByRole('button', { name: 'Выйти' }));
   await waitFor(() => expect(useAuth.getState().session).toBeNull());

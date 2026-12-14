@@ -49,12 +49,18 @@ function StopRow({
       <div>
         <h3>{item.name}</h3>
         <span className="muted small">
-          {category} · {money(item.price)}
-          {!item.isActive && ' · Неактивное блюдо'}
+          {category && category + ' · '}
+          {money(item.price)}
         </span>
       </div>
-      <span className={`badge ${item.isAvailable ? 'available' : 'stopped'}`}>
-        {item.isAvailable ? 'В наличии' : 'Стоп-лист'}
+      <span
+        className={`badge ${!item.isActive ? '' : item.isAvailable ? 'available' : 'stopped'}`}
+      >
+        {!item.isActive
+          ? 'Неактивно'
+          : item.isAvailable
+            ? 'В наличии'
+            : 'Стоп-лист'}
       </span>
       <Switch
         checked={item.isAvailable}
@@ -89,10 +95,14 @@ export default function StopListPage() {
   });
   const [search, setSearch] = useState(''),
     [onlyStop, setOnlyStop] = useState(false);
+  const [category, setCategory] = useState('');
   const list =
     menu.data?.filter(
       (m) =>
-        m.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()) &&
+        m.name
+          .toLocaleLowerCase('ru')
+          .includes(search.trim().toLocaleLowerCase('ru')) &&
+        (!category || String(m.categoryId) === category) &&
         (!onlyStop || !m.isAvailable),
     ) ?? [];
   const navRoot = useRef<HTMLDivElement>(null);
@@ -153,7 +163,6 @@ export default function StopListPage() {
     <>
       <div className="kds-heading">
         <div>
-          <span className="eyebrow">АКТУАЛЬНОЕ НАЛИЧИЕ</span>
           <h1>Стоп-лист</h1>
           <p className="muted">
             Изменения появятся у гостей после подтверждения сервера.
@@ -173,6 +182,18 @@ export default function StopListPage() {
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
+        <select
+          aria-label="Категория блюда"
+          value={category}
+          onChange={(event) => setCategory(event.target.value)}
+        >
+          <option value="">Все категории</option>
+          {catalog.data?.categories.map((entry) => (
+            <option value={entry.id} key={entry.id}>
+              {entry.name}
+            </option>
+          ))}
+        </select>
         <label className="inline-check">
           <input
             type="checkbox"

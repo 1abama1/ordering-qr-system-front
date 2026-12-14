@@ -15,8 +15,9 @@ HTTP hardware endpoints требуют staff JWT. TypeScript types выведе�
 | PUT /control-sessions/{id}/lease | продление текущей подписки |
 | DELETE /control-sessions/{id} | освобождение |
 | GET /deliveries/eligible | завершённые заказы, доступные для новой попытки |
-| GET /deliveries/board?view=ACTIVE | очередь, движение и незавершённая проверка, также поддерживаются ARRIVED, HISTORY, READY |
+| GET /deliveries/board?view=ACTIVE | очередь, движение, TIMED_DONE и незавершённая проверка, также поддерживаются ARRIVED, HISTORY, READY |
 | GET /deliveries?orderId=… | предыдущие попытки заказа |
+| POST /deliveries/{id}/arrival | `{confirmed:true}` после TIMED_DONE и визуальной проверки у столика |
 | POST /deliveries/{id}/pickup | `{confirmed:true}` после ARRIVED |
 | POST /commands | `{action,orderId?,deviceId,idempotencyKey}` |
 | GET /commands?deviceId=…&limit=30, GET /commands/{id} | снимки команд |

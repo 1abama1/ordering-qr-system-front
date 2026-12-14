@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from '../../shared/config/validation';
-import { Check, UserPlus, UsersRound } from 'lucide-react';
+import { Check, UserPlus } from 'lucide-react';
 import { api } from '../../shared/api/client';
 import type { Staff } from '../../shared/api/contracts';
 import { Button } from '../../shared/components/ui/button';
@@ -44,13 +44,11 @@ export default function StaffPage() {
     <>
       <div className="page-heading">
         <div>
-          <span className="eyebrow">ВМЕСТЕ РАБОТАЕТ ЛУЧШЕ</span>
-          <h1>Пригласите в команду</h1>
+          <h1>Команда</h1>
           <p className="muted">
             Создайте учётную запись для нового сотрудника.
           </p>
         </div>
-        <UsersRound className="muted" size={34} />
       </div>
       <div className="staff-layout">
         <section className="panel">
@@ -66,7 +64,8 @@ export default function StaffPage() {
             {created && (
               <div className="notice success-notice">
                 <Check size={22} />
-                Сотрудник {created.username} создан. Роль: {created.role}.
+                Сотрудник {created.username} создан. Роль —{' '}
+                {created.role === 'ADMIN' ? 'администратор' : 'кухня'}.
               </div>
             )}
             <Field label="Логин" error={errors.username?.message}>

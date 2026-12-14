@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { staffMenuOptions, useCatalog } from '../../features/menu/queries';
 import { api } from '../../shared/api/client';
 import type { Category, MenuItem } from '../../shared/api/contracts';
+import { FoodImage } from '../../shared/components/ui/food-image';
 import { money } from '../../shared/lib/money';
 import { errorMessage } from '../../shared/api/errors';
 import { Button } from '../../shared/components/ui/button';
@@ -160,8 +161,7 @@ export default function MenuManagementPage() {
     <>
       <div className="page-heading">
         <div>
-          <span className="eyebrow">ВКУС В КАЖДОЙ ДЕТАЛИ</span>
-          <h1>Меню и блюда</h1>
+          <h1>Управление меню</h1>
           <p className="muted">Состав меню, цены и доступность.</p>
         </div>
         <Button
@@ -206,30 +206,51 @@ export default function MenuManagementPage() {
       {menu.isPending ? (
         <Loading />
       ) : list.length ? (
-        <div className="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Блюдо</th>
-                <th>Категория</th>
-                <th>Цена</th>
-                <th>Состояние</th>
-                <th>Действия</th>
+        <div className="table-scroll menu-records">
+          <table role="table" aria-label="Список блюд">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">
+                  Блюдо
+                </th>
+                <th role="columnheader" scope="col">
+                  Категория
+                </th>
+                <th role="columnheader" scope="col">
+                  Цена
+                </th>
+                <th role="columnheader" scope="col">
+                  Состояние
+                </th>
+                <th role="columnheader" scope="col">
+                  Действия
+                </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {list.map((m) => (
-                <tr key={m.id}>
-                  <td>
-                    <b>{m.name}</b>
-                    <small className="table-description">{m.description}</small>
-                  </td>
-                  <td>
+                <tr key={m.id} role="row">
+                  <th role="rowheader" scope="row">
+                    <div className="menu-record">
+                      <FoodImage item={m} />
+                      <div>
+                        <b>{m.name}</b>
+                        {m.description && (
+                          <small className="table-description">
+                            {m.description}
+                          </small>
+                        )}
+                      </div>
+                    </div>
+                  </th>
+                  <td role="cell" data-label="Категория">
                     {catalog.data?.categories.find((c) => c.id === m.categoryId)
                       ?.name ?? '—'}
                   </td>
-                  <td className="nowrap">{money(m.price)}</td>
-                  <td>
+                  <td role="cell" data-label="Цена" className="record-price">
+                    {money(m.price)}
+                  </td>
+                  <td role="cell" data-label="Состояние">
                     <span
                       className={`badge ${!m.isActive ? '' : m.isAvailable ? 'available' : 'stopped'}`}
                     >
@@ -240,7 +261,7 @@ export default function MenuManagementPage() {
                           : 'Стоп-лист'}
                     </span>
                   </td>
-                  <td>
+                  <td role="cell">
                     <div className="row-actions">
                       <Button
                         size="icon"
@@ -267,8 +288,12 @@ export default function MenuManagementPage() {
         </div>
       ) : (
         <Empty
-          title="Меню пока пусто"
-          text="Добавьте категорию, затем создайте первое блюдо."
+          title={search.trim() ? 'Блюда не найдены' : 'Меню пока пусто'}
+          text={
+            search.trim()
+              ? 'Попробуйте другое название.'
+              : 'Добавьте категорию, затем создайте первое блюдо.'
+          }
         />
       )}
       <Dialog

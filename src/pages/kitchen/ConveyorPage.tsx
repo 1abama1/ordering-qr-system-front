@@ -5,14 +5,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import {
-  Clock3,
-  ListChecks,
-  RadioTower,
-  RefreshCw,
-  Settings2,
-  Truck,
-} from 'lucide-react';
+import { Clock3, ListChecks, RefreshCw, Settings2, Truck } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../../features/auth/store';
 import {
@@ -63,6 +56,7 @@ type View = (typeof views)[number][0];
 const pageSize = 30;
 type SelectedAction =
   | { type: 'move'; order: BoardRow; deviceId: string; station?: number }
+  | { type: 'arrival'; order: BoardRow }
   | { type: 'pickup'; order: BoardRow }
   | { type: 'cancel'; command: Command }
   | { type: 'REQUEST_STATUS' | 'REQUEST_STOP'; deviceId: string };
@@ -219,26 +213,35 @@ export default function ConveyorPage() {
           ),
       };
     }
-    if (next.type === 'pickup') {
+    if (next.type === 'arrival' || next.type === 'pickup') {
+      const arrival = next.type === 'arrival';
       const delivery = next.order.delivery!;
       const live = rows.find((r) => r.orderId === next.order.orderId)?.delivery;
       return {
-        key: promptKey('pickup', delivery.deliveryId),
-        title: 'Подтвердить получение',
+        key: promptKey(next.type, delivery.deliveryId),
+        title: arrival ? 'Подтвердить прибытие' : 'Подтвердить получение',
         description:
           'Заказ #' +
           next.order.orderId +
           ' · столик ' +
-          next.order.tableNumber,
-        confirmLabel: 'Заказ получен',
+          next.order.tableNumber +
+          (arrival
+            ? '. Убедитесь, что заказ физически прибыл к этому столику.'
+            : ''),
+        confirmLabel: arrival ? 'Заказ прибыл' : 'Заказ получен',
         disabled:
           !board.isSuccess ||
           live?.deliveryId !== delivery.deliveryId ||
-          live.state !== 'ARRIVED'
-            ? 'Прибытие больше не подтверждено в текущем списке.'
+          live.state !== (arrival ? 'TIMED_DONE' : 'ARRIVED') ||
+          (arrival &&
+            (view !== 'ACTIVE' ||
+              deviceId !== live.deviceId ||
+              !available ||
+              device?.needsInspection))
+            ? 'Проверьте состояние доставки и выбранный Gateway.'
             : undefined,
         run: async () => {
-          await hardwareApi.pickup(delivery.deliveryId);
+          await hardwareApi[next.type](delivery.deliveryId);
           await refresh();
         },
       };
@@ -318,6 +321,8 @@ export default function ConveyorPage() {
         station: device?.mappings.find((m) => m.tableNumber === row.tableNumber)
           ?.station,
       });
+    else if (view === 'ACTIVE' && row.delivery?.state === 'TIMED_DONE')
+      open({ type: 'arrival', order: row });
     else if (view === 'ARRIVED') open({ type: 'pickup', order: row });
     else setHistoryOrder(row.orderId);
   }
@@ -384,10 +389,6 @@ export default function ConveyorPage() {
     <div className="hw-workspace">
       <header className="hw-heading">
         <div>
-          <span className="hw-kicker">
-            <RadioTower size={15} />
-            Доставка по залу
-          </span>
           <h1>Конвейер</h1>
           <p>Готовые заказы, станции и состояние оборудования.</p>
         </div>
@@ -506,6 +507,20 @@ export default function ConveyorPage() {
                           Отправить
                         </Button>
                       )}
+                      {view === 'ACTIVE' &&
+                        row.delivery?.state === 'TIMED_DONE' && (
+                          <Button
+                            disabled={
+                              blocked ||
+                              !available ||
+                              deviceId !== row.delivery.deviceId ||
+                              device?.needsInspection
+                            }
+                            onClick={() => chooseRow(row)}
+                          >
+                            Подтвердить прибытие
+                          </Button>
+                        )}
                       {view === 'ARRIVED' && (
                         <Button
                           disabled={blocked}
@@ -601,6 +616,7 @@ export default function ConveyorPage() {
               </Button>
               <Button
                 variant="secondary"
+                className="hw-critical"
                 {...nav.marker('stop')}
                 disabled={
                   !available ||

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Link, Outlet } from 'react-router-dom';
 import { QrProvider } from '../../features/qr-session/Provider';
 import { useQr } from '../../features/qr-session/context';
 import { RealtimeProvider } from '../../features/realtime/Provider';
@@ -18,7 +18,7 @@ function BoundContent() {
         <Outlet />
       </main>
       <footer className="guest-footer">
-        <span>Приготовлено с заботой. Подано с теплом.</span>
+        <Link to="/staff/login">Вход для сотрудников</Link>
         <span>Цены указаны в кыргызских сомах</span>
       </footer>
     </>

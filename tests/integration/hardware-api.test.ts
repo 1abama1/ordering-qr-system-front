@@ -4,7 +4,14 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from 'vitest';
 import { hardwareApi } from '../../src/features/hardware/api';
 import { useAuth } from '../../src/features/auth/store';
 import { auth } from '../fixtures';
-import { binding, boardRow, command, gateway, ids } from '../hardwareFixtures';
+import {
+  binding,
+  boardRow,
+  command,
+  delivery,
+  gateway,
+  ids,
+} from '../hardwareFixtures';
 
 const server = setupServer();
 const host = 'http://localhost:3000/api/hardware';
@@ -78,4 +85,23 @@ it('logs out on 401 and does not interpret inaccessible data as empty', async ()
     problem: { status: 401 },
   });
   expect(useAuth.getState().session).toBeNull();
+});
+
+it('keeps timed completion on the active board until explicit arrival', async () => {
+  server.use(
+    http.get('*/api/hardware/deliveries/board', () =>
+      HttpResponse.json([boardRow(delivery('TIMED_DONE'))]),
+    ),
+    http.post(
+      '*/api/hardware/deliveries/:id/arrival',
+      async ({ request, params }) => {
+        expect(params.id).toBe(ids.delivery);
+        expect(await request.json()).toEqual({ confirmed: true });
+        return HttpResponse.json(delivery('ARRIVED'));
+      },
+    ),
+  );
+  const [row] = await hardwareApi.board('ACTIVE');
+  expect(row.delivery).toMatchObject({ state: 'TIMED_DONE', arrivedAt: null });
+  expect((await hardwareApi.arrival(ids.delivery)).state).toBe('ARRIVED');
 });

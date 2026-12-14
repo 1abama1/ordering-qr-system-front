@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Search, ShoppingBag, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Search, ShoppingBag, X } from 'lucide-react';
 import { useQr } from '../../features/qr-session/context';
 import { useCatalog } from '../../features/menu/queries';
 import { useCart, cartTotal } from '../../features/cart/store';
@@ -13,14 +13,15 @@ import {
 } from '../../shared/components/feedback/Feedback';
 import { MenuCard } from '../../widgets/menu-grid/MenuCard';
 import { QrRequired } from './QrRequired';
+
 export default function MenuPage() {
   const { session } = useQr();
   const catalog = useCatalog();
-  const [category, setCategory] = useState<number | null>(null),
-    [search, setSearch] = useState('');
+  const [category, setCategory] = useState<number | null>(null);
+  const [search, setSearch] = useState('');
   const lines = useCart((s) => s.lines);
   if (!session) return <QrRequired />;
-  if (catalog.isPending) return <Loading label="Накрываем наше меню…" />;
+  if (catalog.isPending) return <Loading label="Загружаем меню…" />;
   if (!catalog.data)
     return (
       <ErrorState
@@ -30,135 +31,138 @@ export default function MenuPage() {
         }}
       />
     );
+
   const { menu, categories } = catalog.data;
-  const filtered = menu.filter(
-    (m) =>
-      m.isActive &&
-      (!category || m.categoryId === category) &&
-      m.name
-        .toLocaleLowerCase('ru')
-        .includes(search.trim().toLocaleLowerCase('ru')),
-  );
-  const count = lines.reduce((s, l) => s + l.quantity, 0);
   const selected = categories.find((c) => c.id === category);
+  const term = search.trim().toLocaleLowerCase('ru');
+  const active = menu.filter((item) => item.isActive);
+  const filtered = active.filter(
+    (item) =>
+      (!selected || item.categoryId === selected.id) &&
+      item.name.toLocaleLowerCase('ru').includes(term),
+  );
+  const count = lines.reduce((sum, line) => sum + line.quantity, 0);
+
   return (
-    <>
-      <section className="menu-hero">
-        <div>
-          <span className="eyebrow">
-            <span /> ВАШ СТОЛИК УЖЕ ЖДЁТ
-          </span>
-          <h1>
-            Выбирайте с аппетитом.
-            <br />
-            <em>Остальное — за нами.</em>
-          </h1>
-          <p>
-            Любимые вкусы, свежие продукты и немного нашей души.
-            <br className="desktop-only" /> Закажите к столику — без ожидания
-            официанта.
-          </p>
-        </div>
-        <div className="hero-note">
-          <span className="note-line" />
-          <span>
-            Хороший день
-            <br />
-            начинается
-            <br />
-            <em>с хорошей еды.</em>
-          </span>
-          <Sparkles className="note-star" size={46} strokeWidth={0.9} />
-        </div>
-      </section>
-      {catalog.isError && (
-        <ErrorState
-          compact
-          error={catalog.error}
-          retry={() => {
-            void catalog.refetch();
-          }}
-        />
-      )}
-      {getAttempt() && (
-        <Link className="notice" to="/cart">
-          Есть неподтверждённая попытка заказа. Проверить результат{' '}
-          <ArrowRight size={16} />
-        </Link>
-      )}
-      <div className="catalog-toolbar">
-        <nav className="categories" aria-label="Категории меню">
-          <button
-            className={!category ? 'active' : ''}
-            onClick={() => setCategory(null)}
-          >
-            Всё меню <span>{menu.filter((m) => m.isActive).length}</span>
-          </button>
-          {categories.map((c) => (
-            <button
-              key={c.id}
-              className={category === c.id ? 'active' : ''}
-              onClick={() => setCategory(c.id)}
-            >
-              {c.name}
-            </button>
-          ))}
-        </nav>
-        <div className="search">
-          <Search size={18} />
+    <section className="catalog">
+      <header className="catalog-heading">
+        <h1>Наше меню</h1>
+        <div className="search" role="search">
+          <Search size={18} aria-hidden />
           <input
+            type="search"
             aria-label="Поиск блюд"
-            placeholder="Найти что-нибудь вкусное"
+            placeholder="Найти блюдо"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(event) => setSearch(event.target.value)}
           />
           {search && (
-            <button aria-label="Очистить поиск" onClick={() => setSearch('')}>
+            <button
+              type="button"
+              aria-label="Очистить поиск"
+              onClick={() => setSearch('')}
+            >
               <X size={16} />
             </button>
           )}
         </div>
-      </div>
-      <div className="section-heading">
-        <div>
-          <span className="eyebrow">ПРИГОТОВЛЕНО ДЛЯ ВАС</span>
-          <h2>
-            {selected?.name || (search ? 'Результаты поиска' : 'Наше меню')}
-            <span>{filtered.length}</span>
-          </h2>
-        </div>
-        <p className="muted small">
-          Выберите блюдо — мы приготовим его для вас
-        </p>
-      </div>
-      {filtered.length ? (
-        <div className="menu-grid">
-          {filtered.map((item) => (
-            <MenuCard
-              key={item.id}
-              item={item}
-              category={categories.find((c) => c.id === item.categoryId)?.name}
-            />
-          ))}
-        </div>
-      ) : (
-        <Empty
-          title="Пока ничего не нашли"
-          text="Попробуйте другое название или выберите другую категорию."
+      </header>
+      {catalog.isError && (
+        <ErrorState
+          compact
+          error={catalog.error}
+          retry={() => void catalog.refetch()}
         />
       )}
-      {count > 0 && (
-        <Link className="checkout-bar" to="/cart" aria-label="Ваш заказ">
-          <span>
-            <ShoppingBag size={20} />
-            <b>{count}</b>
-            <span>Ваш заказ</span>
-          </span>
-          <strong>
-            {money(cartTotal(lines, menu) / 100)} <ArrowRight size={18} />
-          </strong>
+      {getAttempt() && (
+        <Link className="notice warning pending-link" to="/cart">
+          Нужно проверить результат предыдущего заказа <ArrowRight size={18} />
         </Link>
       )}
-    </>
+      <div className="catalog-layout">
+        <nav className="categories" aria-label="Категории меню">
+          <button
+            type="button"
+            aria-pressed={!selected}
+            onClick={() => setCategory(null)}
+          >
+            Всё меню <span>{active.length}</span>
+          </button>
+          {categories.map((entry) => (
+            <button
+              type="button"
+              key={entry.id}
+              aria-pressed={selected?.id === entry.id}
+              onClick={() => setCategory(entry.id)}
+            >
+              {entry.name}
+            </button>
+          ))}
+        </nav>
+        <div className="catalog-category-picker">
+          <label htmlFor="guest-menu-category">Категория</label>
+          <select
+            id="guest-menu-category"
+            value={selected?.id ?? ''}
+            onChange={(event) =>
+              setCategory(Number(event.target.value) || null)
+            }
+          >
+            <option value="">Всё меню</option>
+            {categories.map((entry) => (
+              <option key={entry.id} value={entry.id}>
+                {entry.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="catalog-results">
+          <h2
+            className={term || selected ? 'catalog-results-title' : 'sr-only'}
+          >
+            {term ? 'Результаты поиска' : (selected?.name ?? 'Все блюда')}
+          </h2>
+          {filtered.length ? (
+            <div className="menu-grid">
+              {filtered.map((item) => (
+                <MenuCard
+                  key={item.id}
+                  item={item}
+                  category={
+                    categories.find((entry) => entry.id === item.categoryId)
+                      ?.name
+                  }
+                />
+              ))}
+            </div>
+          ) : (
+            <Empty
+              title={
+                term || selected ? 'Блюда не найдены' : 'В меню пока нет блюд'
+              }
+              text={
+                term || selected
+                  ? 'Попробуйте другой запрос или выберите другую категорию.'
+                  : 'Уточните наличие блюд у сотрудника ресторана.'
+              }
+            />
+          )}
+        </div>
+      </div>
+      {count > 0 && (
+        <Link
+          className="checkout-bar"
+          to="/cart"
+          aria-label={`Ваш заказ, позиций: ${count}, ${money(cartTotal(lines, menu) / 100)}`}
+        >
+          <ShoppingBag size={20} aria-hidden />
+          <span>
+            Ваш заказ <b>{count}</b>
+          </span>
+          <strong>{money(cartTotal(lines, menu) / 100)}</strong>
+          <ArrowRight size={18} aria-hidden />
+        </Link>
+      )}
+    </section>
   );
 }

@@ -28,13 +28,10 @@ export default function AdminLayout() {
             </span>
             <div className="header-actions">
               <Connection />
-              <Link className="small muted" to="/menu">
+              <Link className="back-link" to="/menu">
                 <ExternalLink size={15} />
                 Меню гостя
               </Link>
-              <span className="avatar">
-                {session.staff.username.slice(0, 1).toUpperCase()}
-              </span>
               <span className="staff-name">
                 {session.staff.username}
                 <small>Администратор</small>

@@ -26,8 +26,13 @@ async function setup(
   let current = ids.control;
   let subscription = '';
   let state:
-    'READY' | 'QUEUED' | 'MOVING' | 'ARRIVED' | 'FAILED' | 'NEEDS_INSPECTION' =
-    'READY';
+    | 'READY'
+    | 'QUEUED'
+    | 'MOVING'
+    | 'TIMED_DONE'
+    | 'ARRIVED'
+    | 'FAILED'
+    | 'NEEDS_INSPECTION' = 'READY';
   let device = gateway(options.device);
   const posts: Record<string, unknown>[] = [];
   const orderIds = [101, 102, 103];
@@ -123,10 +128,20 @@ async function setup(
         const view = url.searchParams.get('view');
         const show =
           (view === 'ACTIVE' &&
-            ['QUEUED', 'MOVING', 'NEEDS_INSPECTION'].includes(state)) ||
+            ['QUEUED', 'MOVING', 'TIMED_DONE', 'NEEDS_INSPECTION'].includes(
+              state,
+            )) ||
           (view === 'ARRIVED' && state === 'ARRIVED') ||
           (view === 'HISTORY' && state === 'FAILED');
         data = show && state !== 'READY' ? [boardRow(delivery(state))] : [];
+      } else if (
+        path === '/api/hardware/deliveries/' + ids.delivery + '/arrival' &&
+        method === 'POST'
+      ) {
+        expect(state).toBe('TIMED_DONE');
+        expect(route.request().postDataJSON()).toEqual({ confirmed: true });
+        state = 'ARRIVED';
+        data = delivery(state);
       } else if (path === '/api/hardware/deliveries')
         data = state === 'READY' ? [] : [delivery(state)];
       else if (path === '/api/hardware/control-sessions' && method === 'POST') {
@@ -214,7 +229,7 @@ async function login(page: Page) {
   await page.getByLabel('Пароль', { exact: true }).fill('test-only-password');
   await page.getByRole('button', { name: 'Войти в систему' }).click();
   await expect(
-    page.getByRole('heading', { name: /Кухня в работе/ }),
+    page.getByRole('heading', { name: /Заказы кухни/ }),
   ).toBeVisible();
 }
 async function openConveyor(page: Page) {
@@ -331,7 +346,7 @@ test('moves kitchen selection, respects text focus, rebinds after reconnect and 
   await page.getByRole('button', { name: 'Выйти' }).click();
   await expect.poll(() => gw.link.releases).toBeGreaterThanOrEqual(2);
   await expect(
-    page.getByRole('heading', { name: 'С возвращением' }),
+    page.getByRole('heading', { name: 'Вход для сотрудников' }),
   ).toBeVisible();
 });
 test('shows occupied controller, handles mobile layout and protects admin hardware', async ({
@@ -356,7 +371,7 @@ test('shows occupied controller, handles mobile layout and protects admin hardwa
   await expect(page.locator('html')).toHaveClass(/hardware-light/);
   await expect(
     page.getByRole('heading', { name: 'Конвейер', exact: true }),
-  ).toHaveCSS('color', 'rgb(32, 44, 37)');
+  ).toHaveCSS('color', 'rgb(32, 40, 33)');
   await page.evaluate(() => {
     history.pushState({}, '', '/admin/hardware');
     window.dispatchEvent(new PopStateEvent('popstate'));
@@ -393,4 +408,38 @@ test('admin links to equipment, completes pairing and keeps the code out of brow
   await expect(
     page.getByRole('heading', { name: 'Журнал устройства' }),
   ).toBeVisible();
+});
+
+test('keeps timed completion separate from arrival and pickup', async ({
+  page,
+}) => {
+  const gw = await setup(page);
+  await login(page);
+  await openConveyor(page);
+  await bind(page);
+  gw.update('TIMED_DONE', {
+    capabilities: ['BUTTONS', 'CONVEYOR', 'TIMED_CONVEYOR'],
+    currentPosition: null,
+    estimatedPosition: 4,
+    homeConfirmed: false,
+    safeToAcceptCommands: false,
+    conveyorReady: false,
+    conveyorState: 'TIMED_DONE',
+  });
+  await page.getByRole('button', { name: 'В пути', exact: true }).click();
+  await expect(
+    page.getByText('Ожидается подтверждение прибытия'),
+  ).toBeVisible();
+  await expect(page.getByText('Расчётная станция 4')).toBeVisible();
+  await expect(page.getByText('Отметить получение')).toHaveCount(0);
+  gw.press('YES');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('физически прибыл');
+  gw.press('NO');
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole('button', { name: 'Подтвердить прибытие' }).click();
+  await dialog.getByRole('button', { name: 'Заказ прибыл' }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole('button', { name: 'Прибыли', exact: true }).click();
+  await expect(page.getByText('Отметить получение')).toBeVisible();
 });

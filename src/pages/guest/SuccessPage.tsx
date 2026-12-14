@@ -19,10 +19,7 @@ export default function SuccessPage() {
       <div className="success-check">
         <Check size={36} />
       </div>
-      <span className="eyebrow">СПАСИБО ЗА ВАШ ВЫБОР</span>
-      <h1>
-        Заказ принят<em>Приятного ожидания!</em>
-      </h1>
+      <h1>Заказ принят</h1>
       <p>Ваш заказ отправлен в ресторан.</p>
       <div className="receipt">
         <div className="receipt-head">

@@ -22,7 +22,8 @@ import {
   ErrorState,
   Loading,
 } from '../../shared/components/feedback/Feedback';
-import { FoodImage, QuantityControl } from '../../widgets/menu-grid/MenuCard';
+import { QuantityControl } from '../../widgets/menu-grid/MenuCard';
+import { FoodImage } from '../../shared/components/ui/food-image';
 import { QrRequired } from './QrRequired';
 export default function CartPage() {
   const qr = useQr(),
@@ -112,10 +113,7 @@ export default function CartPage() {
         <ArrowLeft size={17} />
         Вернуться в меню
       </Link>
-      <span className="eyebrow">НЕМНОГО ДО ВКУСНОГО</span>
-      <h1>
-        Ваш заказ<span className="heading-dot">.</span>
-      </h1>
+      <h1>Ваш заказ</h1>
       <p className="muted">
         Столик {qr.session.tableNumber} · {lines.length} позиций ·{' '}
         {lines.reduce((s, l) => s + l.quantity, 0)} порций
@@ -127,8 +125,8 @@ export default function CartPage() {
           <p>
             <b>Результат предыдущей отправки пока не подтверждён.</b>
             <br />
-            Повторная проверка отправит тот же состав с прежним ключом. Корзина
-            временно заблокирована.
+            Повторите проверку, чтобы узнать результат. До этого состав заказа
+            изменить нельзя.
           </p>
         </div>
       )}
@@ -145,7 +143,7 @@ export default function CartPage() {
         <>
           <Empty
             title="Здесь пока пусто"
-            text="Самое время выбрать что-нибудь вкусное."
+            text="Добавьте блюда из меню, чтобы оформить заказ."
           />
           <Link className="button button-primary" to="/menu">
             Открыть меню <ArrowRight size={17} />
@@ -164,9 +162,11 @@ export default function CartPage() {
                     <div className="food-placeholder" />
                   )}
                   <div className="cart-line-info">
-                    <h3>{item?.name ?? 'Блюдо удалено из меню'}</h3>
+                    <h2>{item?.name ?? 'Блюдо удалено из меню'}</h2>
                     <p className="muted">
-                      {item ? money(item.price) : 'Недоступно'}
+                      {item
+                        ? money(item.price)
+                        : `Количество: ${line.quantity}`}
                     </p>
                     {(!item?.isAvailable || !item.isActive) && (
                       <span className="danger-text">
@@ -208,8 +208,7 @@ export default function CartPage() {
             </Button>
           </div>
           <aside className="order-summary">
-            <span className="eyebrow">ВСЁ ГОТОВО?</span>
-            <h2>К вашему столику</h2>
+            <h2>Итог заказа</h2>
             <div className="summary-row">
               <span>Столик</span>
               <b>№ {qr.session.tableNumber}</b>
@@ -248,9 +247,6 @@ export default function CartPage() {
                 Уберите недоступные блюда, чтобы продолжить.
               </p>
             )}
-            <span className="summary-footnote">
-              Заказ отправляется прямо на кухню
-            </span>
           </aside>
         </div>
       )}

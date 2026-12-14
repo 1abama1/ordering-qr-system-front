@@ -1,0 +1,598 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T14:27:29.930Z",
+  "title": "Design System: Ordering QR System",
+  "extensions": {
+    "colorMeta": {
+      "background": {
+        "role": "neutral",
+        "displayName": "Тёплый фон",
+        "canonical": "#f5f3ed",
+        "tonalRamp": [
+          "oklch(15% 0.0025 91.5)",
+          "oklch(26% 0.0041 91.5)",
+          "oklch(38% 0.0062 91.5)",
+          "oklch(50% 0.0074 91.5)",
+          "oklch(62% 0.0082 91.5)",
+          "oklch(74% 0.0059 91.5)",
+          "oklch(86% 0.0040 91.5)",
+          "oklch(95% 0.0020 91.5)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Рабочая поверхность",
+        "canonical": "#fffefa",
+        "tonalRamp": [
+          "oklch(15% 0.0016 95.1)",
+          "oklch(26% 0.0027 95.1)",
+          "oklch(38% 0.0040 95.1)",
+          "oklch(50% 0.0048 95.1)",
+          "oklch(62% 0.0054 95.1)",
+          "oklch(74% 0.0039 95.1)",
+          "oklch(86% 0.0026 95.1)",
+          "oklch(95% 0.0013 95.1)"
+        ]
+      },
+      "surface-muted": {
+        "role": "neutral",
+        "displayName": "Приглушённая поверхность",
+        "canonical": "#eeece4",
+        "tonalRamp": [
+          "oklch(15% 0.0033 95.2)",
+          "oklch(26% 0.0054 95.2)",
+          "oklch(38% 0.0082 95.2)",
+          "oklch(50% 0.0098 95.2)",
+          "oklch(62% 0.0109 95.2)",
+          "oklch(74% 0.0078 95.2)",
+          "oklch(86% 0.0052 95.2)",
+          "oklch(95% 0.0026 95.2)"
+        ]
+      },
+      "surface-hover": {
+        "role": "neutral",
+        "displayName": "Поверхность при наведении",
+        "canonical": "#e8ebe2",
+        "tonalRamp": [
+          "oklch(15% 0.0037 121.7)",
+          "oklch(26% 0.0062 121.7)",
+          "oklch(38% 0.0093 121.7)",
+          "oklch(50% 0.0112 121.7)",
+          "oklch(62% 0.0124 121.7)",
+          "oklch(74% 0.0089 121.7)",
+          "oklch(86% 0.0059 121.7)",
+          "oklch(95% 0.0030 121.7)"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Основной текст",
+        "canonical": "#202821",
+        "tonalRamp": [
+          "oklch(15% 0.0051 148.6)",
+          "oklch(26% 0.0086 148.6)",
+          "oklch(38% 0.0129 148.6)",
+          "oklch(50% 0.0154 148.6)",
+          "oklch(62% 0.0171 148.6)",
+          "oklch(74% 0.0123 148.6)",
+          "oklch(86% 0.0082 148.6)",
+          "oklch(95% 0.0041 148.6)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Вторичный текст",
+        "canonical": "#586459",
+        "tonalRamp": [
+          "oklch(15% 0.0068 147.6)",
+          "oklch(26% 0.0114 147.6)",
+          "oklch(38% 0.0171 147.6)",
+          "oklch(50% 0.0205 147.6)",
+          "oklch(62% 0.0227 147.6)",
+          "oklch(74% 0.0164 147.6)",
+          "oklch(86% 0.0109 147.6)",
+          "oklch(95% 0.0055 147.6)"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Линия раздела",
+        "canonical": "#d8dcd1",
+        "tonalRamp": [
+          "oklch(15% 0.0046 123.1)",
+          "oklch(26% 0.0077 123.1)",
+          "oklch(38% 0.0116 123.1)",
+          "oklch(50% 0.0139 123.1)",
+          "oklch(62% 0.0154 123.1)",
+          "oklch(74% 0.0111 123.1)",
+          "oklch(86% 0.0074 123.1)",
+          "oklch(95% 0.0037 123.1)"
+        ]
+      },
+      "control-border": {
+        "role": "neutral",
+        "displayName": "Граница элемента управления",
+        "canonical": "#818d80",
+        "tonalRamp": [
+          "oklch(15% 0.0071 143.1)",
+          "oklch(26% 0.0118 143.1)",
+          "oklch(38% 0.0178 143.1)",
+          "oklch(50% 0.0213 143.1)",
+          "oklch(62% 0.0237 143.1)",
+          "oklch(74% 0.0171 143.1)",
+          "oklch(86% 0.0114 143.1)",
+          "oklch(95% 0.0057 143.1)"
+        ]
+      },
+      "brand": {
+        "role": "primary",
+        "displayName": "Тёмно-зелёный",
+        "canonical": "#244638",
+        "tonalRamp": [
+          "oklch(15% 0.0141 165.4)",
+          "oklch(26% 0.0236 165.4)",
+          "oklch(38% 0.0354 165.4)",
+          "oklch(50% 0.0424 165.4)",
+          "oklch(62% 0.0471 165.4)",
+          "oklch(74% 0.0339 165.4)",
+          "oklch(86% 0.0226 165.4)",
+          "oklch(95% 0.0113 165.4)"
+        ]
+      },
+      "brand-hover": {
+        "role": "primary",
+        "displayName": "Основное действие при наведении",
+        "canonical": "#19362a",
+        "tonalRamp": [
+          "oklch(15% 0.0125 165.0)",
+          "oklch(26% 0.0209 165.0)",
+          "oklch(38% 0.0313 165.0)",
+          "oklch(50% 0.0375 165.0)",
+          "oklch(62% 0.0417 165.0)",
+          "oklch(74% 0.0300 165.0)",
+          "oklch(86% 0.0200 165.0)",
+          "oklch(95% 0.0100 165.0)"
+        ]
+      },
+      "brand-ink": {
+        "role": "primary",
+        "displayName": "Текст на зелёном",
+        "canonical": "#f7faf5",
+        "tonalRamp": [
+          "oklch(15% 0.0022 132.4)",
+          "oklch(26% 0.0036 132.4)",
+          "oklch(38% 0.0055 132.4)",
+          "oklch(50% 0.0066 132.4)",
+          "oklch(62% 0.0073 132.4)",
+          "oklch(74% 0.0053 132.4)",
+          "oklch(86% 0.0035 132.4)",
+          "oklch(95% 0.0018 132.4)"
+        ]
+      },
+      "nav": {
+        "role": "primary",
+        "displayName": "Зелёная навигация",
+        "canonical": "#203b30",
+        "tonalRamp": [
+          "oklch(15% 0.0116 166.1)",
+          "oklch(26% 0.0194 166.1)",
+          "oklch(38% 0.0291 166.1)",
+          "oklch(50% 0.0349 166.1)",
+          "oklch(62% 0.0388 166.1)",
+          "oklch(74% 0.0279 166.1)",
+          "oklch(86% 0.0186 166.1)",
+          "oklch(95% 0.0093 166.1)"
+        ]
+      },
+      "nav-active": {
+        "role": "primary",
+        "displayName": "Текущий раздел",
+        "canonical": "#39574a",
+        "tonalRamp": [
+          "oklch(15% 0.0126 165.6)",
+          "oklch(26% 0.0209 165.6)",
+          "oklch(38% 0.0314 165.6)",
+          "oklch(50% 0.0377 165.6)",
+          "oklch(62% 0.0418 165.6)",
+          "oklch(74% 0.0301 165.6)",
+          "oklch(86% 0.0201 165.6)",
+          "oklch(95% 0.0100 165.6)"
+        ]
+      },
+      "nav-muted": {
+        "role": "primary",
+        "displayName": "Вторичный текст навигации",
+        "canonical": "#c8d6cd",
+        "tonalRamp": [
+          "oklch(15% 0.0058 157.8)",
+          "oklch(26% 0.0097 157.8)",
+          "oklch(38% 0.0146 157.8)",
+          "oklch(50% 0.0175 157.8)",
+          "oklch(62% 0.0195 157.8)",
+          "oklch(74% 0.0140 157.8)",
+          "oklch(86% 0.0093 157.8)",
+          "oklch(95% 0.0047 157.8)"
+        ]
+      },
+      "focus": {
+        "role": "accent",
+        "displayName": "Терракотовый фокус",
+        "canonical": "#9a4527",
+        "tonalRamp": [
+          "oklch(15% 0.0366 39.4)",
+          "oklch(26% 0.0610 39.4)",
+          "oklch(38% 0.0915 39.4)",
+          "oklch(50% 0.1098 39.4)",
+          "oklch(62% 0.1220 39.4)",
+          "oklch(74% 0.0878 39.4)",
+          "oklch(86% 0.0585 39.4)",
+          "oklch(95% 0.0293 39.4)"
+        ]
+      },
+      "selection": {
+        "role": "primary",
+        "displayName": "Выделенный текст",
+        "canonical": "#dce9da",
+        "tonalRamp": [
+          "oklch(15% 0.0073 141.5)",
+          "oklch(26% 0.0122 141.5)",
+          "oklch(38% 0.0183 141.5)",
+          "oklch(50% 0.0219 141.5)",
+          "oklch(62% 0.0244 141.5)",
+          "oklch(74% 0.0175 141.5)",
+          "oklch(86% 0.0117 141.5)",
+          "oklch(95% 0.0058 141.5)"
+        ]
+      },
+      "success": {
+        "role": "success",
+        "displayName": "Подтверждение",
+        "canonical": "#28573e",
+        "tonalRamp": [
+          "oklch(15% 0.0201 158.3)",
+          "oklch(26% 0.0335 158.3)",
+          "oklch(38% 0.0503 158.3)",
+          "oklch(50% 0.0603 158.3)",
+          "oklch(62% 0.0671 158.3)",
+          "oklch(74% 0.0483 158.3)",
+          "oklch(86% 0.0322 158.3)",
+          "oklch(95% 0.0161 158.3)"
+        ]
+      },
+      "success-bg": {
+        "role": "success",
+        "displayName": "Фон подтверждения",
+        "canonical": "#e4efe4",
+        "tonalRamp": [
+          "oklch(15% 0.0056 145.4)",
+          "oklch(26% 0.0094 145.4)",
+          "oklch(38% 0.0140 145.4)",
+          "oklch(50% 0.0168 145.4)",
+          "oklch(62% 0.0187 145.4)",
+          "oklch(74% 0.0135 145.4)",
+          "oklch(86% 0.0090 145.4)",
+          "oklch(95% 0.0045 145.4)"
+        ]
+      },
+      "warning": {
+        "role": "warning",
+        "displayName": "Предупреждение",
+        "canonical": "#79451d",
+        "tonalRamp": [
+          "oklch(15% 0.0268 55.2)",
+          "oklch(26% 0.0446 55.2)",
+          "oklch(38% 0.0669 55.2)",
+          "oklch(50% 0.0803 55.2)",
+          "oklch(62% 0.0893 55.2)",
+          "oklch(74% 0.0643 55.2)",
+          "oklch(86% 0.0428 55.2)",
+          "oklch(95% 0.0214 55.2)"
+        ]
+      },
+      "warning-bg": {
+        "role": "warning",
+        "displayName": "Фон предупреждения",
+        "canonical": "#f7ead4",
+        "tonalRamp": [
+          "oklch(15% 0.0097 81.0)",
+          "oklch(26% 0.0162 81.0)",
+          "oklch(38% 0.0242 81.0)",
+          "oklch(50% 0.0291 81.0)",
+          "oklch(62% 0.0323 81.0)",
+          "oklch(74% 0.0233 81.0)",
+          "oklch(86% 0.0155 81.0)",
+          "oklch(95% 0.0078 81.0)"
+        ]
+      },
+      "danger": {
+        "role": "error",
+        "displayName": "Ошибка и опасное действие",
+        "canonical": "#922e23",
+        "tonalRamp": [
+          "oklch(15% 0.0410 29.7)",
+          "oklch(26% 0.0683 29.7)",
+          "oklch(38% 0.1025 29.7)",
+          "oklch(50% 0.1230 29.7)",
+          "oklch(62% 0.1366 29.7)",
+          "oklch(74% 0.0984 29.7)",
+          "oklch(86% 0.0656 29.7)",
+          "oklch(95% 0.0328 29.7)"
+        ]
+      },
+      "danger-hover": {
+        "role": "error",
+        "displayName": "Опасное действие при наведении",
+        "canonical": "#73251d",
+        "tonalRamp": [
+          "oklch(15% 0.0335 29.1)",
+          "oklch(26% 0.0558 29.1)",
+          "oklch(38% 0.0836 29.1)",
+          "oklch(50% 0.1004 29.1)",
+          "oklch(62% 0.1115 29.1)",
+          "oklch(74% 0.0803 29.1)",
+          "oklch(86% 0.0535 29.1)",
+          "oklch(95% 0.0268 29.1)"
+        ]
+      },
+      "danger-bg": {
+        "role": "error",
+        "displayName": "Фон ошибки",
+        "canonical": "#f8e7e1",
+        "tonalRamp": [
+          "oklch(15% 0.0061 40.5)",
+          "oklch(26% 0.0102 40.5)",
+          "oklch(38% 0.0152 40.5)",
+          "oklch(50% 0.0183 40.5)",
+          "oklch(62% 0.0203 40.5)",
+          "oklch(74% 0.0146 40.5)",
+          "oklch(86% 0.0098 40.5)",
+          "oklch(95% 0.0049 40.5)"
+        ]
+      },
+      "hardware-dark-background": {
+        "role": "neutral",
+        "displayName": "Тёмный фон кухни",
+        "canonical": "#15221c",
+        "tonalRamp": [
+          "oklch(15% 0.0065 164.4)",
+          "oklch(26% 0.0108 164.4)",
+          "oklch(38% 0.0162 164.4)",
+          "oklch(50% 0.0194 164.4)",
+          "oklch(62% 0.0215 164.4)",
+          "oklch(74% 0.0155 164.4)",
+          "oklch(86% 0.0103 164.4)",
+          "oklch(95% 0.0052 164.4)"
+        ]
+      },
+      "hardware-dark-surface": {
+        "role": "neutral",
+        "displayName": "Тёмная рабочая поверхность",
+        "canonical": "#1d2d25",
+        "tonalRamp": [
+          "oklch(15% 0.0078 162.4)",
+          "oklch(26% 0.0130 162.4)",
+          "oklch(38% 0.0195 162.4)",
+          "oklch(50% 0.0235 162.4)",
+          "oklch(62% 0.0261 162.4)",
+          "oklch(74% 0.0188 162.4)",
+          "oklch(86% 0.0125 162.4)",
+          "oklch(95% 0.0063 162.4)"
+        ]
+      },
+      "hardware-dark-text": {
+        "role": "neutral",
+        "displayName": "Текст тёмной темы",
+        "canonical": "#f0f5ee",
+        "tonalRamp": [
+          "oklch(15% 0.0032 136.6)",
+          "oklch(26% 0.0053 136.6)",
+          "oklch(38% 0.0080 136.6)",
+          "oklch(50% 0.0096 136.6)",
+          "oklch(62% 0.0106 136.6)",
+          "oklch(74% 0.0077 136.6)",
+          "oklch(86% 0.0051 136.6)",
+          "oklch(95% 0.0026 136.6)"
+        ]
+      },
+      "hardware-dark-brand": {
+        "role": "primary",
+        "displayName": "Основное действие тёмной темы",
+        "canonical": "#a7d3b6",
+        "tonalRamp": [
+          "oklch(15% 0.0184 155.9)",
+          "oklch(26% 0.0307 155.9)",
+          "oklch(38% 0.0461 155.9)",
+          "oklch(50% 0.0553 155.9)",
+          "oklch(62% 0.0614 155.9)",
+          "oklch(74% 0.0442 155.9)",
+          "oklch(86% 0.0295 155.9)",
+          "oklch(95% 0.0147 155.9)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "body": {
+        "displayName": "Основной текст",
+        "purpose": "Текст интерфейса и основа для наследуемых размеров."
+      },
+      "headline": {
+        "displayName": "Заголовок страницы",
+        "purpose": "Адаптивный размер заголовка первого уровня."
+      },
+      "section-title": {
+        "displayName": "Заголовок раздела",
+        "purpose": "Заголовок блока меню или рабочей панели."
+      },
+      "item-title": {
+        "displayName": "Заголовок позиции",
+        "purpose": "Подразделы и компактные рабочие записи."
+      },
+      "small": {
+        "displayName": "Подпись",
+        "purpose": "Вторичная информация рядом с основным текстом."
+      },
+      "button": {
+        "displayName": "Кнопка",
+        "purpose": "Оформление подписей действий."
+      }
+    },
+    "shadows": [
+      {
+        "name": "dialog-shadow",
+        "value": "0 18px 54px #121e1738",
+        "purpose": "Тень открытого диалога."
+      },
+      {
+        "name": "staff-nav-current",
+        "value": "inset 0 0 0 1px #8aa796",
+        "purpose": "Внутренняя обводка текущего раздела."
+      }
+    ],
+    "motion": [
+      {
+        "name": "spin",
+        "value": "0.85s linear infinite",
+        "purpose": "Индикатор ожидания."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms",
+        "purpose": "Длительность анимаций и переходов при prefers-reduced-motion: reduce."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "viewport-max-479",
+        "value": "479px"
+      },
+      {
+        "name": "viewport-max-599",
+        "value": "599px"
+      },
+      {
+        "name": "viewport-max-640",
+        "value": "640px"
+      },
+      {
+        "name": "viewport-max-767",
+        "value": "767px"
+      },
+      {
+        "name": "viewport-max-1023",
+        "value": "1023px"
+      },
+      {
+        "name": "hardware-container-max-640",
+        "value": "640px"
+      },
+      {
+        "name": "hardware-container-max-980",
+        "value": "980px"
+      },
+      {
+        "name": "ticket-container-min-310",
+        "value": "310px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Основная кнопка",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Главное действие в текущем блоке.",
+      "html": "<button class=\"ds-button-primary\" type=\"button\">Сохранить</button>",
+      "css": ":host { font: 15px/1.5 var(--font-sans, 'Segoe UI', system-ui, -apple-system, Arial, sans-serif); color: var(--text, #202821); }\n.ds-button-primary { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2, 8px); min-height: var(--touch, 44px); max-width: 100%; padding: 8px 14px; border: 1px solid transparent; border-radius: var(--radius, 8px); font-size: 0.9rem; font-weight: 660; line-height: 1.25; text-align: center; text-decoration: none; box-sizing: border-box; font-family: inherit; }\n.ds-button-primary { color: var(--brand-ink, #f7faf5); background: var(--brand, #244638); }\n.ds-button-primary:hover:not(:disabled), .ds-button-primary:active:hover:not(:disabled) { background: var(--brand-hover, #19362a); }\n.ds-button-primary:focus-visible { outline: var(--focus-width, 3px) solid var(--focus, #9a4527); outline-offset: 2px; }\n.ds-button-primary:disabled { opacity: 0.58; cursor: not-allowed; }"
+    },
+    {
+      "name": "Вторичная кнопка",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Дополнительное действие с видимой обводкой.",
+      "html": "<button class=\"ds-button-secondary\" type=\"button\">Отмена</button>",
+      "css": ":host { font: 15px/1.5 var(--font-sans, 'Segoe UI', system-ui, -apple-system, Arial, sans-serif); color: var(--text, #202821); }\n.ds-button-secondary { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2, 8px); min-height: var(--touch, 44px); max-width: 100%; padding: 8px 14px; border: 1px solid transparent; border-radius: var(--radius, 8px); font-size: 0.9rem; font-weight: 660; line-height: 1.25; text-align: center; text-decoration: none; box-sizing: border-box; font-family: inherit; }\n.ds-button-secondary { color: var(--text, #202821); background: var(--surface, #fffefa); border-color: var(--control-border, #818d80); }\n.ds-button-secondary:hover:not(:disabled), .ds-button-secondary:active:hover:not(:disabled) { background: var(--surface-hover, #e8ebe2); }\n.ds-button-secondary:focus-visible { outline: var(--focus-width, 3px) solid var(--focus, #9a4527); outline-offset: 2px; }\n.ds-button-secondary:disabled { opacity: 0.58; cursor: not-allowed; }"
+    },
+    {
+      "name": "Контекстная кнопка",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Действие с прозрачным фоном и наследуемым цветом текста.",
+      "html": "<button class=\"ds-button-ghost\" type=\"button\">Вернуться</button>",
+      "css": ":host { font: 15px/1.5 var(--font-sans, 'Segoe UI', system-ui, -apple-system, Arial, sans-serif); color: var(--text, #202821); }\n.ds-button-ghost { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2, 8px); min-height: var(--touch, 44px); max-width: 100%; padding: 8px 14px; border: 1px solid transparent; border-radius: var(--radius, 8px); font-size: 0.9rem; font-weight: 660; line-height: 1.25; text-align: center; text-decoration: none; box-sizing: border-box; font-family: inherit; }\n.ds-button-ghost { color: inherit; background: transparent; }\n.ds-button-ghost:hover:not(:disabled), .ds-button-ghost:active:hover:not(:disabled) { background: var(--surface-hover, #e8ebe2); }\n.ds-button-ghost:focus-visible { outline: var(--focus-width, 3px) solid var(--focus, #9a4527); outline-offset: 2px; }\n.ds-button-ghost:disabled { opacity: 0.58; cursor: not-allowed; }"
+    },
+    {
+      "name": "Опасное действие",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Кнопка для действия с серьёзными последствиями.",
+      "html": "<button class=\"ds-button-danger\" type=\"button\">Отозвать</button>",
+      "css": ":host { font: 15px/1.5 var(--font-sans, 'Segoe UI', system-ui, -apple-system, Arial, sans-serif); color: var(--text, #202821); }\n.ds-button-danger { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2, 8px); min-height: var(--touch, 44px); max-width: 100%; padding: 8px 14px; border: 1px solid transparent; border-radius: var(--radius, 8px); font-size: 0.9rem; font-weight: 660; line-height: 1.25; text-align: center; text-decoration: none; box-sizing: border-box; font-family: inherit; }\n.ds-button-danger { background: var(--danger, #922e23); color: #fff; }\n.ds-button-danger:hover:not(:disabled), .ds-button-danger:active:hover:not(:disabled) { background: var(--danger-hover, #73251d); }\n.ds-button-danger:focus-visible { outline: var(--focus-width, 3px) solid var(--focus, #9a4527); outline-offset: 2px; }\n.ds-button-danger:disabled { opacity: 0.58; cursor: not-allowed; }"
+    },
+    {
+      "name": "Поле поиска",
+      "kind": "input",
+      "refersTo": "search",
+      "description": "Поиск по названию блюда в гостевом меню.",
+      "html": "<label class=\"ds-search\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><input type=\"search\" aria-label=\"Найти блюдо\" placeholder=\"Найти блюдо\"></label>",
+      "css": ":host { font: 15px/1.5 var(--font-sans, 'Segoe UI', system-ui, -apple-system, Arial, sans-serif); color: var(--text, #202821); }\n.ds-search { display: flex; align-items: center; gap: var(--space-2, 8px); min-width: 0; min-height: calc(var(--touch, 44px) + 2px); padding-inline-start: 12px; color: var(--muted, #586459); background: var(--surface, #fffefa); border: 1px solid var(--control-border, #818d80); border-radius: var(--radius, 8px); box-sizing: border-box; }\n.ds-search input { min-height: var(--touch, 44px); width: 100%; min-width: 0; padding: 9px 12px; background: var(--surface, #fffefa); color: var(--text, #202821); border: 1px solid var(--control-border, #818d80); border-radius: var(--radius, 8px); caret-color: var(--brand, #244638); box-sizing: border-box; font: inherit; }\n.ds-search input { border: 0; background: transparent; border-radius: 0; outline: none; padding-inline-start: 0; }\n.ds-search:focus-within { outline: 2px solid var(--focus, #9a4527); outline-offset: 2px; }\n.ds-search input::placeholder { color: var(--muted, #586459); opacity: 1; }\n.ds-search input::-webkit-search-cancel-button { appearance: none; }"
+    },
+    {
+      "name": "Навигация кухни",
+      "kind": "nav",
+      "refersTo": "staff-nav",
+      "description": "Рабочие разделы с выделением текущей страницы.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Кухня\"><a href=\"#orders\" aria-current=\"page\">Заказы</a><a href=\"#stop-list\">Стоп-лист</a><a href=\"#conveyor\">Конвейер</a></nav>",
+      "css": ":host { font: 15px/1.5 var(--font-sans, 'Segoe UI', system-ui, -apple-system, Arial, sans-serif); color: var(--text, #202821); }\n.ds-nav { display: flex; gap: 6px; min-width: 0; flex-wrap: wrap; padding: 9px 12px; background: var(--nav, #203b30); --focus: #ffcd91; }\n.ds-nav a { display: flex; align-items: center; gap: 10px; min-height: var(--touch, 44px); padding: 7px 11px; border-radius: var(--radius, 8px); color: var(--nav-muted, #c8d6cd); font-size: 0.88rem; font-weight: 640; box-sizing: border-box; text-decoration: none; }\n.ds-nav a:hover, .ds-nav a:active:hover { color: var(--brand-ink, #f7faf5); background: var(--nav-active, #39574a); }\n.ds-nav a[aria-current='page'] { color: var(--brand-ink, #f7faf5); background: var(--nav-active, #39574a); box-shadow: inset 0 0 0 1px #8aa796; font-weight: 730; }\n.ds-nav a:focus-visible { outline: var(--focus-width, 3px) solid var(--focus, #9a4527); outline-offset: 2px; }"
+    },
+    {
+      "name": "Метка статуса",
+      "kind": "chip",
+      "refersTo": "badge",
+      "description": "Текстовое состояние доступности блюда.",
+      "html": "<span class=\"ds-badge ds-available\">В наличии</span> <span class=\"ds-badge ds-stopped\">Стоп-лист</span>",
+      "css": ":host { font: 15px/1.5 var(--font-sans, 'Segoe UI', system-ui, -apple-system, Arial, sans-serif); color: var(--text, #202821); }\n.ds-badge { display: inline-block; border-radius: var(--space-1, 4px); padding: 3px 8px; background: var(--surface-muted, #eeece4); color: var(--muted, #586459); font-size: 0.79rem; font-weight: 670; }\n.ds-badge.ds-available { background: var(--success-bg, #e4efe4); color: var(--success, #28573e); }\n.ds-badge.ds-stopped { background: var(--warning-bg, #f7ead4); color: var(--warning, #79451d); }"
+    },
+    {
+      "name": "Карточка блюда",
+      "kind": "card",
+      "refersTo": "menu-card",
+      "description": "Название, область фотографии и действие с количеством.",
+      "html": "<article class=\"ds-menu\"><div class=\"ds-menu-body\"><span class=\"ds-menu-category\">Категория</span><h3><button type=\"button\" class=\"ds-menu-name\" aria-haspopup=\"dialog\">Название блюда<svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></button></h3><div class=\"ds-menu-action\"><strong aria-label=\"Цена\">—</strong><button type=\"button\" class=\"ds-add\" aria-label=\"Добавить блюдо\"><svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14M12 5v14\"/></svg></button></div></div><button type=\"button\" class=\"ds-food-trigger\" aria-label=\"Подробнее о блюде\" aria-haspopup=\"dialog\"><span class=\"ds-food\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m3 3 18 18M9 3h10a2 2 0 0 1 2 2v10M21 19v.01M3 9v10a2 2 0 0 0 2 2h10M14 14l-2 2-2-2-7 5\"/></svg></span></button></article>",
+      "css": ":host { font: 15px/1.5 var(--font-sans, 'Segoe UI', system-ui, -apple-system, Arial, sans-serif); color: var(--text, #202821); }\n.ds-menu { display: grid; grid-template-columns: minmax(0, 1fr) minmax(75px, 31%); gap: var(--space-3, 12px); min-width: 0; min-height: 170px; padding: var(--space-4, 16px); border: 1px solid var(--border, #d8dcd1); border-radius: var(--radius-panel, 12px); background: var(--surface, #fffefa); box-sizing: border-box; }\n.ds-menu-body { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }\n.ds-menu-category { color: var(--muted, #586459); font-size: 0.78rem; overflow-wrap: anywhere; }\n.ds-menu h3 { margin: 0; line-height: 1.16; }\n.ds-menu-name { display: inline-flex; align-items: baseline; gap: 4px; text-align: start; min-height: 28px; font-size: 1.12rem; font-weight: 700; overflow-wrap: anywhere; border: 0; background: transparent; padding: 0; color: inherit; font-family: inherit; }\n.ds-menu-name svg { align-self: center; color: var(--success, #28573e); flex-shrink: 0; }\n.ds-menu-name:hover, .ds-menu-name:active:hover { text-decoration: underline; }\n.ds-menu-name:focus-visible { outline: var(--focus-width, 3px) solid var(--focus, #9a4527); outline-offset: 2px; }\n.ds-menu-action { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-1, 4px) var(--space-2, 8px); width: 100%; padding-top: var(--space-2, 8px); margin-top: auto; }\n.ds-menu-action strong { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }\n.ds-food-trigger { display: block; width: 100%; aspect-ratio: 1; max-height: 135px; border-radius: var(--radius, 8px); align-self: start; padding: 0; border: 0; background: transparent; }\n.ds-food { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius, 8px); width: 100%; height: 100%; border-radius: var(--radius, 8px); }\n.ds-food-trigger:hover .ds-food, .ds-food-trigger:active:hover .ds-food { background: #dce1d7; }\n.ds-food-trigger:focus-visible { outline: var(--focus-width, 3px) solid var(--focus, #9a4527); outline-offset: 2px; }\n.ds-add { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2, 8px); min-height: var(--touch, 44px); max-width: 100%; padding: 8px 14px; border: 1px solid transparent; border-radius: var(--radius, 8px); font-size: 0.9rem; font-weight: 660; line-height: 1.25; text-align: center; text-decoration: none; box-sizing: border-box; font-family: inherit; }\n.ds-add { color: var(--brand-ink, #f7faf5); background: var(--brand, #244638); }\n.ds-add { width: var(--touch, 44px); min-width: var(--touch, 44px); padding: 0; }\n.ds-add:hover:not(:disabled), .ds-add:active:hover:not(:disabled) { background: var(--brand-hover, #19362a); }\n.ds-add:focus-visible { outline: var(--focus-width, 3px) solid var(--focus, #9a4527); outline-offset: 2px; }\n.ds-add:disabled { opacity: 0.58; cursor: not-allowed; }"
+    },
+    {
+      "name": "Карточка заказа",
+      "kind": "card",
+      "refersTo": "order-card",
+      "description": "Номер столика, таймер, позиции и рабочее действие кухни.",
+      "html": "<article class=\"ds-order\"><header class=\"ds-order-head\"><div><span class=\"ds-order-number\">Заказ</span><h3>Столик —</h3></div><span class=\"ds-order-timer\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6l4 2\"/></svg>—:—</span></header><div class=\"ds-order-items\"><div><strong>×</strong><span>Название блюда</span></div></div><div class=\"ds-order-actions\"><button type=\"button\" class=\"ds-cook\">Начать готовить</button><button type=\"button\" class=\"ds-complete\">Завершить заказ</button></div></article>",
+      "css": ":host { font: 15px/1.5 var(--font-sans, 'Segoe UI', system-ui, -apple-system, Arial, sans-serif); color: var(--text, #202821); }\n.ds-order { container: ticket / inline-size; min-width: 0; display: grid; gap: var(--space-2, 8px); padding: var(--space-3, 12px); border: 1px solid var(--border, #d8dcd1); border-radius: var(--radius, 8px); background: var(--surface, #fffefa); overflow-wrap: anywhere; box-sizing: border-box; }\n.ds-order-head { display: flex; align-items: flex-start; flex-wrap: wrap; justify-content: space-between; gap: 6px; }\n.ds-order-head h3 { font-size: 1.24rem; font-weight: 690; line-height: 1.16; margin: 0; }\n.ds-order-number { display: flex; gap: 6px; flex-wrap: wrap; font-size: 0.87rem; color: var(--muted, #586459); font-variant-numeric: tabular-nums; }\n.ds-order-timer { display: inline-flex; gap: 5px; align-items: center; flex-wrap: wrap; padding: 3px 6px; border-radius: var(--space-1, 4px); background: var(--surface-muted, #eeece4); color: var(--text, #202821); font-size: 0.81rem; font-variant-numeric: tabular-nums; font-weight: 680; }\n.ds-order-items { display: grid; gap: 4px; padding-block: var(--space-2, 8px); border-block: 1px solid var(--border, #d8dcd1); }\n.ds-order-items > div { display: grid; grid-template-columns: minmax(32px, auto) minmax(0, 1fr); gap: 8px; align-items: baseline; font-size: 1rem; }\n.ds-order-items strong { font-size: 1.13rem; font-variant-numeric: tabular-nums; font-weight: 700; }\n.ds-order-actions { display: grid; gap: var(--space-2, 8px); }\n@container ticket (min-width: 310px) { .ds-order-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ds-order-actions button:only-child { grid-column: 1 / -1; } }\n.ds-order-actions button { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2, 8px); min-height: var(--touch, 44px); max-width: 100%; padding: 8px 14px; border: 1px solid transparent; border-radius: var(--radius, 8px); font-size: 0.9rem; font-weight: 660; line-height: 1.25; text-align: center; text-decoration: none; box-sizing: border-box; font-family: inherit; }\n.ds-cook { color: var(--brand-ink, #f7faf5); background: var(--brand, #244638); }\n.ds-complete { color: var(--text, #202821); background: var(--surface, #fffefa); border-color: var(--control-border, #818d80); }\n.ds-order-actions button { justify-content: flex-start; min-height: 46px; }\n.ds-cook:hover:not(:disabled), .ds-cook:active:hover:not(:disabled) { background: var(--brand-hover, #19362a); }\n.ds-complete:hover:not(:disabled), .ds-complete:active:hover:not(:disabled) { background: var(--surface-hover, #e8ebe2); }\n.ds-order-actions button:focus-visible { outline: var(--focus-width, 3px) solid var(--focus, #9a4527); outline-offset: 2px; }\n.ds-order-actions button:disabled { opacity: 0.58; cursor: not-allowed; }"
+    },
+    {
+      "name": "Станции доставки",
+      "kind": "custom",
+      "refersTo": "station",
+      "description": "Схема из шести ячеек с обозначениями текущей позиции и цели.",
+      "html": "<ol class=\"ds-stations\" aria-label=\"Станции доставки\"><li data-current=\"true\"><span>Станция 1</span><small>Текущая позиция</small></li><li><span>Станция 2</span></li><li data-target=\"true\"><span>Станция 3</span><small>Цель</small></li><li><span>Станция 4</span></li><li><span>Станция 5</span></li><li><span>Станция 6</span></li></ol>",
+      "css": ":host { font: 15px/1.5 var(--font-sans, 'Segoe UI', system-ui, -apple-system, Arial, sans-serif); color: var(--text, #202821); }\n.ds-stations { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; font-variant-numeric: tabular-nums; margin: 0; padding: 0; list-style: none; }\n.ds-stations li { display: grid; align-content: start; gap: 4px; min-height: 90px; padding: 7px 8px; border: 2px solid var(--border, #d8dcd1); border-radius: var(--space-1, 4px); background: var(--background, #f5f3ed); box-sizing: border-box; }\n.ds-stations li[data-target='true'] { border-color: var(--hw-focus, #875026); border-style: dashed; }\n.ds-stations li[data-current='true'] { border-color: var(--success, #28573e); background: var(--success-bg, #e4efe4); }\n.ds-stations :is(span, small) { color: var(--muted, #586459); font-size: 0.75rem; }\n.ds-stations small { font-weight: 670; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Рабочие данные в первом экране",
+    "overview": "Все экраны работают в режиме Operate. Гость читает меню как список блюд. Кухня работает с двумя очередями. Администратор видит данные строками. Оператор сверяет состояние оборудования и шесть пронумерованных станций.\n\nТёплый фон объединяет экраны. На рабочих поверхностях тонкие линии отделяют позиции, а цвет показывает статус, выбранный раздел или доступное действие рядом с данными.",
+    "keyCharacteristics": [
+      "Поиск, категории и блюда в начале меню.",
+      "Номер столика и действия в карточке кухонного заказа.",
+      "Строки с данными и действиями в управлении рестораном.",
+      "Состояние оборудования и схема станций в начале экрана конвейера."
+    ],
+    "rules": [],
+    "dos": [
+      "Do Располагать действие рядом с блюдом, заказом или строкой оборудования.",
+      "Do Использовать табличные цифры для цен, количества и таймеров."
+    ],
+    "donts": [
+      "Don't Передавать состояние только цветом. Сохранять текстовые метки статусов и подписи позиций конвейера."
+    ]
+  }
+}

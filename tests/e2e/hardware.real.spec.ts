@@ -332,6 +332,6 @@ test('browser and simulated Gateway exchange real REST and STOMP with PostgreSQL
   expect(confirmed.status).toBe('ARRIVED');
   await page.getByRole('button', { name: 'Выйти' }).click();
   await expect(
-    page.getByRole('heading', { name: 'С возвращением' }),
+    page.getByRole('heading', { name: 'Вход для сотрудников' }),
   ).toBeVisible();
 });

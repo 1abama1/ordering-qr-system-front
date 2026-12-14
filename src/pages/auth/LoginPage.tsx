@@ -13,6 +13,7 @@ import {
 import { api } from '../../shared/api/client';
 import { useAuth } from '../../features/auth/store';
 import { Button } from '../../shared/components/ui/button';
+import { Field } from '../../shared/components/ui/form';
 import { ErrorState } from '../../shared/components/feedback/Feedback';
 import { env } from '../../shared/config/env';
 const schema = z.object({
@@ -57,73 +58,67 @@ export default function LoginPage() {
   }
   return (
     <div className="login-page">
-      <div className="login-story">
+      <header className="login-header">
         <Link className="brand" to="/">
           <span className="brand-mark">
-            <UtensilsCrossed />
+            <UtensilsCrossed size={20} aria-hidden />
           </span>
-          {env.restaurant}
+          <span>{env.restaurant}</span>
         </Link>
-        <div>
-          <span className="eyebrow">ЗА КАЖДЫМ ВКУСНЫМ МОМЕНТОМ</span>
-          <h1>
-            Одна команда.
-            <br />
-            <em>Тысячи довольных гостей.</em>
-          </h1>
-          <p>Всё для слаженной работы ресторана в одном пространстве.</p>
-        </div>
-        <small>Меню · Кухня · Управление рестораном</small>
-      </div>
-      <main className="login-form-side">
         <Link className="back-link" to="/">
-          <ArrowLeft size={16} />К гостевому меню
+          <ArrowLeft size={16} aria-hidden /> Гостевое меню
         </Link>
+      </header>
+      <main className="login-form-side">
         <form className="login-form" onSubmit={handleSubmit(login)}>
-          <span className="eyebrow">ПРОСТРАНСТВО КОМАНДЫ</span>
-          <h2>С возвращением</h2>
-          <p className="muted">Войдите, чтобы начать рабочий день.</p>
+          <div className="login-title">
+            <h1>Вход для сотрудников</h1>
+            <p className="muted">
+              Введите логин и пароль, выданные администратором.
+            </p>
+          </div>
           {!!error && <ErrorState compact error={error} />}
-          <label>
-            Логин
+          <Field label="Логин" error={errors.username?.message}>
             <input
               autoComplete="username"
               autoCapitalize="none"
               {...register('username')}
-              placeholder="Ваш логин"
             />
-          </label>
-          {errors.username && (
-            <span className="field-error">{errors.username.message}</span>
-          )}
-          <label>
-            Пароль
+          </Field>
+          <div className="form-field">
+            <label htmlFor="staff-password">Пароль</label>
             <div className="password-input">
               <input
+                id="staff-password"
                 type={show ? 'text' : 'password'}
                 autoComplete="current-password"
+                aria-invalid={!!errors.password}
+                aria-describedby={
+                  errors.password ? 'staff-password-error' : undefined
+                }
                 {...register('password')}
-                placeholder="Введите пароль"
               />
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="icon"
                 aria-label={show ? 'Скрыть пароль' : 'Показать пароль'}
                 onClick={() => setShow(!show)}
               >
                 {show ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
+              </Button>
             </div>
-          </label>
-          {errors.password && (
-            <span className="field-error">{errors.password.message}</span>
-          )}
+            {errors.password && (
+              <span id="staff-password-error" className="field-error">
+                {errors.password.message}
+              </span>
+            )}
+          </div>
           <Button type="submit" disabled={isSubmitting} className="w-full">
             {isSubmitting ? 'Проверяем доступ…' : 'Войти в систему'}
             <ArrowRight size={18} />
           </Button>
           <p className="small muted">
-            Доступ для сотрудников ресторана. Если вы забыли пароль, обратитесь
-            к администратору.
+            Забыли пароль? Обратитесь к администратору.
           </p>
         </form>
       </main>
