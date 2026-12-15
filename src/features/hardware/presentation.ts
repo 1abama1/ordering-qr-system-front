@@ -1,4 +1,5 @@
 import type { Command, Delivery, Device } from './schemas';
+import { buttonsAvailable } from './input';
 
 export const commandLabels: Record<Command['status'], string> = {
   QUEUED: 'В очереди',
@@ -60,6 +61,8 @@ export function deviceBlock(
   if (device.revoked) return 'Gateway отозван. Нужна повторная регистрация.';
   if (device.connectionStatus !== 'ONLINE')
     return 'Gateway вне сети. Проверьте компьютер кухни.';
+  if (buttonsAvailable(device) && !device.capabilities.includes('CONVEYOR'))
+    return 'Пульт доступен. Двигатель заблокирован в режиме USB-only.';
   if (device.needsInspection || device.conveyorState === 'NEEDS_INSPECTION')
     return 'Положение конвейера неизвестно. Требуется проверка оборудования.';
   if (!device.serialConnected || !device.arduinoDetected)

@@ -120,3 +120,17 @@ it('requires HOME in timed mode and never presents an estimate as a confirmed st
     ),
   ).toContain('прибытие');
 });
+
+it('allows a USB-only controller to bind while describing the motion block', () => {
+  const controller = gateway({
+    capabilities: ['BUTTONS'],
+    supportedActions: [],
+    firmwareCompatible: false,
+    safeToAcceptCommands: false,
+    needsInspection: true,
+    paused: true,
+    conveyorState: 'E_STOP',
+  });
+  expect(buttonsAvailable(controller)).toBe(true);
+  expect(deviceBlock(controller, true)).toMatch(/двигатель заблокирован/i);
+});

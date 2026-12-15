@@ -14,6 +14,8 @@ export function DeviceStatus({
   const { state } = useRealtime();
   const reason = deviceBlock(device, fresh);
   const online = fresh && device?.connectionStatus === 'ONLINE';
+  const usbOnly =
+    buttonsAvailable(device) && !device?.capabilities.includes('CONVEYOR');
   return (
     <section className="hw-panel" aria-label="Состояние оборудования">
       <h2>
@@ -77,7 +79,9 @@ export function DeviceStatus({
               : device.firmwareVersion +
                 (device.firmwareCompatible
                   ? ' · совместима'
-                  : ' · несовместима')}
+                  : usbOnly
+                    ? ' · USB-only'
+                    : ' · несовместима')}
           </dd>
         </div>
         <div>
