@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test';
-import base from './playwright.config';
+import base, { webServer } from './playwright.config';
 
 export default defineConfig({
   ...base,
@@ -7,8 +7,8 @@ export default defineConfig({
   timeout: 90000,
   use: { ...base.use, screenshot: 'off', trace: 'off', video: 'off' },
   webServer: {
-    ...base.webServer!,
-    command: 'npm run dev -- --host 127.0.0.1',
+    ...webServer,
+    command: `${webServer.command} --host 127.0.0.1`,
     reuseExistingServer: false,
   },
 });
