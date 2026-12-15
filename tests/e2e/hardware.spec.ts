@@ -18,6 +18,8 @@ async function setup(
     role?: 'ADMIN' | 'KITCHEN';
     device?: Partial<Device>;
     loseFirst?: boolean;
+    deferDeviceRefresh?: boolean;
+    secondGateway?: boolean;
   } = {},
 ) {
   let routeSocket: WebSocketRoute | undefined;
@@ -25,6 +27,7 @@ async function setup(
   let browser = '';
   let current = ids.control;
   let subscription = '';
+  let boundDevice = ids.device;
   let state:
     | 'READY'
     | 'QUEUED'
@@ -36,7 +39,22 @@ async function setup(
   let device = gateway(options.device);
   const posts: Record<string, unknown>[] = [];
   const orderIds = [101, 102, 103];
+  const orderUpdates: number[] = [];
+  const cooking = new Set<number>();
+  const versions = new Map<number, number>();
+  const createdTimes = new Map<number, string>();
   const link = { binds: 0, releases: 0 };
+  let finishDeviceRefresh: (() => void) | undefined;
+  const refresh = options.deferDeviceRefresh
+    ? new Promise<void>((resolve) => {
+        finishDeviceRefresh = resolve;
+      })
+    : undefined;
+  const otherDevice = gateway({
+    deviceId: ids.command,
+    name: 'Запасной Gateway',
+    serialEpoch: ids.browser,
+  });
   function frame(destination: string, subscriptionId: string, body: unknown) {
     routeSocket?.send(
       'MESSAGE\ndestination:' +
@@ -51,6 +69,7 @@ async function setup(
     );
   }
   let statusSubscription = '';
+  let ordersSubscription = '';
   await page.routeWebSocket('**/ws', (socket) => {
     routeSocket = socket;
     socket.onMessage((message) => {
@@ -65,6 +84,7 @@ async function setup(
         const destination = header('destination');
         const id = header('id');
         if (destination === '/topic/hardware/status') statusSubscription = id;
+        if (destination === '/topic/kitchen/orders') ordersSubscription = id;
         if (destination === '/topic/hardware/control/' + current)
           subscription = id;
         if (header('receipt'))
@@ -92,10 +112,26 @@ async function setup(
       else if (path === '/api/orders/active')
         data =
           url.searchParams.get('page') === '0'
-            ? orderIds.map((id) => ({ ...order, id }))
+            ? orderIds.map((id) => ({
+                ...order,
+                id,
+                status: cooking.has(id) ? 'COOKING' : 'PENDING',
+                version: versions.get(id) ?? order.version,
+                createdAt: createdTimes.get(id) ?? order.createdAt,
+              }))
             : [];
-      else if (path === '/api/hardware/devices') data = [device];
-      else if (path === '/api/hardware/pairings' && method === 'POST') {
+      else if (
+        method === 'PATCH' &&
+        /^\/api\/orders\/\d+\/status$/.test(path)
+      ) {
+        const id = Number(path.split('/')[3]);
+        orderUpdates.push(id);
+        cooking.add(id);
+        data = { ...order, id, status: 'COOKING' };
+      } else if (path === '/api/hardware/devices') {
+        if (link.binds) await refresh;
+        data = options.secondGateway ? [device, otherDevice] : [device];
+      } else if (path === '/api/hardware/pairings' && method === 'POST') {
         data = {
           pairingId: ids.key,
           pairingCode: '0123456789abcdef01234567',
@@ -148,7 +184,7 @@ async function setup(
         const requested = route.request().postDataJSON();
         expect(requested).toEqual({
           browserClientInstanceId: browser,
-          deviceId: ids.device,
+          deviceId: boundDevice,
         });
         if (options.occupied) {
           await route.fulfill({
@@ -158,8 +194,9 @@ async function setup(
           return;
         }
         if (link.binds++ > 0) current = crypto.randomUUID();
-        data = binding(browser, current);
-      } else if (path.endsWith('/lease')) data = binding(browser, current);
+        data = { ...binding(browser, current), deviceId: boundDevice };
+      } else if (path.endsWith('/lease'))
+        data = { ...binding(browser, current), deviceId: boundDevice };
       else if (
         path.startsWith('/api/hardware/control-sessions/') &&
         method === 'DELETE'
@@ -178,11 +215,31 @@ async function setup(
     link,
     posts,
     orderIds,
+    orderUpdates,
+    versions,
+    createdTimes,
+    finishDeviceRefresh,
+    selectOtherGateway() {
+      boundDevice = otherDevice.deviceId;
+    },
+    refreshOrders() {
+      frame('/topic/kitchen/orders', ordersSubscription, {});
+    },
     event(value: ButtonEvent) {
       frame('/topic/hardware/control/' + current, subscription, value);
     },
-    press(name: ButtonEvent['payload']['button'], control = current) {
+    press(
+      name: ButtonEvent['payload']['button'],
+      control = current,
+      edge: ButtonEvent['payload']['edge'] = 'PRESS',
+    ) {
       const value = buttonFrame(name, ++sequence, control);
+      value.deviceId = boundDevice;
+      value.payload.serialEpoch =
+        boundDevice === otherDevice.deviceId
+          ? otherDevice.serialEpoch!
+          : ids.epoch;
+      value.payload.edge = edge;
       frame('/topic/hardware/control/' + current, subscription, value);
       return value;
     },
@@ -318,9 +375,8 @@ test('moves kitchen selection, respects text focus, rebinds after reconnect and 
 }) => {
   const gw = await setup(page);
   await login(page);
-  await openConveyor(page);
   await bind(page);
-  gw.press('LEFT');
+  await expect(page.getByRole('main')).toBeFocused();
   const selected = page.locator('.order-card[data-controller-selected="true"]');
   await expect(selected).toContainText('#101');
   gw.press('DOWN');
@@ -334,10 +390,18 @@ test('moves kitchen selection, respects text focus, rebinds after reconnect and 
   gw.press('NO');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('link', { name: 'Стоп-лист', exact: true }).click();
+  await expect(page.getByText('Пульт привязан · Gateway кухни')).toBeVisible();
+  expect(gw.link.binds).toBe(1);
+  await page.getByRole('textbox', { name: 'Поиск в стоп-листе' }).focus();
+  await page.getByText('Диагностика пульта', { exact: true }).click();
   await page.getByRole('textbox', { name: 'Поиск в стоп-листе' }).focus();
   gw.press('YES');
+  await expect(
+    page.getByText(/Фокус в поле ввода \(BTN_TEXT_INPUT_FOCUSED\)/),
+  ).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('link', { name: 'Конвейер', exact: true }).click();
+  expect(gw.link.binds).toBe(1);
   gw.disconnect();
   await expect.poll(() => gw.link.binds, { timeout: 12000 }).toBe(2);
   await expect(page.getByText('Пульт привязан · Gateway кухни')).toBeVisible();
@@ -348,6 +412,169 @@ test('moves kitchen selection, respects text focus, rebinds after reconnect and 
   await expect(
     page.getByRole('heading', { name: 'Вход для сотрудников' }),
   ).toBeVisible();
+});
+
+test('receives the first kitchen press during a slow observation refresh and repeats only while held', async ({
+  page,
+}) => {
+  const gw = await setup(page, {
+    deferDeviceRefresh: true,
+    device: {
+      conveyorState: 'FAULT',
+      faultCode: 'MOTOR_FAULT',
+      paused: true,
+      conveyorReady: false,
+      safeToAcceptCommands: false,
+      homeConfirmed: false,
+      capabilities: ['BUTTONS'],
+    },
+  });
+  try {
+    await login(page);
+    await page.getByLabel('Gateway пульта').focus();
+    await expect(page.getByLabel('Gateway пульта')).toBeFocused();
+    await bind(page);
+    await expect(page.getByRole('main')).toBeFocused();
+    const selected = page.locator(
+      '.order-card[data-controller-selected="true"]',
+    );
+    gw.press('DOWN');
+    await expect(selected).toContainText('#102');
+    await expect(selected).toContainText('#103');
+    gw.press('DOWN', undefined, 'RELEASE');
+    gw.press('UP');
+    await expect(selected).toContainText('#102');
+    gw.press('UP', undefined, 'RELEASE');
+    await page.getByText('Диагностика пульта', { exact: true }).click();
+    await page.getByRole('button', { name: 'Проверить кнопки' }).click();
+    gw.press('RIGHT');
+    await expect(
+      page.getByText(/Включён режим проверки \(BTN_TEST_MODE\)/),
+    ).toBeVisible();
+    await expect(
+      page.getByText('Последняя кнопка RIGHT · нажата'),
+    ).toBeVisible();
+    await page
+      .getByRole('button', { name: 'Выйти из режима проверки' })
+      .click();
+    await expect(selected).toContainText('#102');
+    gw.press('RIGHT');
+    await expect(page.locator('[data-controller-active="true"] h2')).toHaveText(
+      'Готовятся',
+    );
+    await expect(selected).toHaveCount(0);
+    gw.press('LEFT');
+    await expect(selected).toContainText('#102');
+    gw.press('LEFT');
+    await expect(page).toHaveURL(/\/kitchen\/stop-list$/);
+    expect(gw.link.binds).toBe(1);
+  } finally {
+    gw.finishDeviceRefresh?.();
+  }
+});
+
+test('preserves order selection across refreshes and confirms one allowed order update', async ({
+  page,
+}) => {
+  const gw = await setup(page);
+  await login(page);
+  await bind(page);
+  const selected = page.locator('.order-card[data-controller-selected="true"]');
+  const dialog = page.getByRole('dialog');
+  gw.press('DOWN');
+  await expect(selected).toContainText('#102');
+  gw.createdTimes.set(
+    103,
+    new Date(Date.parse(order.createdAt) - 60000).toISOString(),
+  );
+  const refreshed = page.waitForResponse((response) =>
+    response.url().includes('/api/orders/active'),
+  );
+  gw.refreshOrders();
+  await refreshed;
+  await expect(page.locator('.order-card').first()).toContainText('#103');
+  await expect(selected).toContainText('#102');
+  gw.press('YES');
+  await expect(dialog).toContainText('Заказ #102');
+  gw.press('DOWN');
+  await expect(dialog.locator('[data-controller-selected="true"]')).toHaveText(
+    'Завершить заказ',
+  );
+  gw.press('RIGHT');
+  await expect(dialog.locator('[data-controller-selected="true"]')).toHaveText(
+    'Посмотреть детали',
+  );
+  gw.press('YES');
+  await expect(dialog).toContainText('Состав заказа');
+  gw.press('NO');
+  await expect(dialog).toContainText('Выберите действие');
+  gw.versions.set(102, 500);
+  gw.refreshOrders();
+  await expect(dialog).toContainText('Заказ изменился');
+  gw.press('NO');
+  await expect(dialog).toHaveCount(0);
+  gw.press('YES');
+  await expect(dialog).toContainText('Выберите действие');
+  gw.press('YES');
+  await expect(dialog).toContainText('Начать готовить');
+  const confirm = gw.press('YES');
+  gw.event(confirm);
+  gw.press('YES', undefined, 'RELEASE');
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(() => gw.orderUpdates).toEqual([102]);
+  await expect(selected).toContainText('#101');
+  gw.press('RIGHT');
+  await expect(selected).toContainText('#102');
+});
+
+test('rejects stale and foreign input after switching Gateway and offers a fresh bind after reload', async ({
+  page,
+}) => {
+  const gw = await setup(page, { secondGateway: true });
+  await login(page);
+  await bind(page);
+  const selected = page.locator('.order-card[data-controller-selected="true"]');
+  await expect(selected).toContainText('#101');
+  const old = gw.press('UP');
+  await page
+    .getByLabel('Gateway пульта')
+    .selectOption({ label: 'Запасной Gateway' });
+  gw.selectOtherGateway();
+  await page
+    .getByRole('button', { name: 'Подключить пульт', exact: true })
+    .click();
+  await expect(
+    page.getByText('Пульт привязан · Запасной Gateway'),
+  ).toBeVisible();
+  expect(gw.link.releases).toBe(1);
+  await page.getByText('Диагностика пульта', { exact: true }).click();
+  gw.event(old);
+  await expect(
+    page.getByText(/Событие для другой привязки \(BTN_WRONG_BINDING\)/),
+  ).toBeVisible();
+  const expired = gw.press('UP');
+  expired.eventId = crypto.randomUUID();
+  expired.payload.seq += 10;
+  expired.payload.expiresAt = new Date(Date.now() - 1).toISOString();
+  gw.event(expired);
+  await expect(
+    page.getByText(/Истёк срок события \(BTN_EXPIRED\)/),
+  ).toBeVisible();
+  await expect(selected).toContainText('#101');
+  gw.press('DOWN');
+  await expect(selected).toContainText('#102');
+
+  await page.getByRole('button', { name: 'Проверить кнопки' }).click();
+  await page.reload();
+  await login(page);
+  await expect(
+    page.getByRole('button', { name: 'Подключить пульт снова' }),
+  ).toBeEnabled();
+  await expect(page.getByLabel('Gateway пульта')).toHaveValue(ids.command);
+  await expect(
+    page.getByRole('button', { name: 'Выйти из режима проверки' }),
+  ).toHaveCount(0);
+  expect(gw.link.binds).toBe(2);
 });
 test('shows occupied controller, handles mobile layout and protects admin hardware', async ({
   page,

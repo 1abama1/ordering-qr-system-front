@@ -1,6 +1,6 @@
-import { createContext, useContext, useLayoutEffect } from 'react';
+import { createContext, useContext, useLayoutEffect, useRef } from 'react';
 import type { ButtonEvent, Control } from './schemas';
-import type { InputContext } from './input';
+import type { InputContext, InputDiagnostics } from './input';
 
 export interface ControllerPrefs {
   hints: boolean;
@@ -15,11 +15,13 @@ export interface HardwareContextValue {
   target?: string;
   error?: string;
   last?: ButtonEvent;
+  diagnostics: InputDiagnostics;
+  stompConnected: boolean;
   prefs: ControllerPrefs;
   setPref(key: keyof ControllerPrefs, value: boolean): void;
   bind(device: string): void;
   release(): void;
-  input?: { label: string; hints: InputContext['hints'] };
+  input?: Pick<InputContext, 'key' | 'label' | 'hints' | 'selectedOrder'>;
   register(input: InputContext): () => void;
 }
 const defaultPrefs = {
@@ -41,6 +43,8 @@ export const controllerPreferenceKeys = Object.keys(
 ) as (keyof ControllerPrefs)[];
 export const HardwareContext = createContext<HardwareContextValue>({
   phase: 'idle',
+  diagnostics: { received: 0, handled: 0, dropped: 0 },
+  stompConnected: false,
   prefs: defaultPrefs,
   setPref() {},
   bind() {},
@@ -50,6 +54,37 @@ export const HardwareContext = createContext<HardwareContextValue>({
 export const useHardware = () => useContext(HardwareContext);
 export function useControllerInput(input: InputContext) {
   const { register } = useHardware();
-  useLayoutEffect(() => register(input), [register, input]);
+  const latest = useRef(input.handle);
+  useLayoutEffect(() => {
+    latest.current = input.handle;
+  });
+  const { key, label, modal, repeat, selectedOrder } = input;
+  const { UP, DOWN, LEFT, RIGHT, YES, NO } = input.hints;
+  useLayoutEffect(
+    () =>
+      register({
+        key,
+        label,
+        modal,
+        repeat,
+        selectedOrder,
+        hints: { UP, DOWN, LEFT, RIGHT, YES, NO },
+        handle: (button) => latest.current(button),
+      }),
+    [
+      register,
+      key,
+      label,
+      modal,
+      repeat,
+      selectedOrder,
+      UP,
+      DOWN,
+      LEFT,
+      RIGHT,
+      YES,
+      NO,
+    ],
+  );
 }
 export { defaultPrefs };

@@ -136,7 +136,7 @@ export default function StopListPage() {
     key: confirm.prompt?.key ?? 'stop-list',
     label: confirm.prompt ? 'Действие с блюдом' : 'Стоп-лист',
     hints: confirm.prompt ? confirmHints : listHints,
-    modal: !!confirm.prompt,
+    modal: confirm.prompt?.key,
     repeat: !confirm.prompt,
     handle(button) {
       if (confirm.prompt) {

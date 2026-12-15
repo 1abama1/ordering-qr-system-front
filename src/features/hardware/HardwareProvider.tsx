@@ -19,6 +19,8 @@ import {
   buttonsAvailable,
   InputFence,
   isTextEntry,
+  type DropReason,
+  type InputDiagnostics,
   type InputContext,
 } from './input';
 import { useHardwareStatusSync } from './realtime';
@@ -35,6 +37,11 @@ type BindingState = Pick<HardwareContextValue, 'control' | 'error' | 'last'> & {
   transport: NonNullable<ReturnType<typeof useRealtime>['staffTransport']>;
 };
 type ActiveInput = Pick<HardwareContextValue, 'input'>['input'];
+const emptyDiagnostics: InputDiagnostics = {
+  received: 0,
+  handled: 0,
+  dropped: 0,
+};
 
 function readPrefs() {
   const result = { ...defaultPrefs };
@@ -62,32 +69,37 @@ export function HardwareProvider({ children }: { children: ReactNode }) {
   const [prefs, setPrefs] = useState(readPrefs);
   const [target, setTarget] = useState<Selection>();
   const [state, setState] = useState<BindingState>();
+  const [diagnostics, setDiagnostics] = useState<{
+    owner: Selection;
+    transport: BindingState['transport'];
+    value: InputDiagnostics;
+  }>();
   const [input, setInput] = useState<ActiveInput>();
   const handler = useRef<InputContext>(undefined);
   const abandon = useRef<() => void>(undefined);
-  // Poll observations while a controller is selected, including on kitchen and stop-list routes.
-  useQuery({ ...devicesOptions, enabled: !!target });
+  const cancelHold = useRef<() => void>(undefined);
+  const testing = useRef(false);
+  const releaseBarrier = useRef<Promise<void>>(Promise.resolve());
+  useQuery(devicesOptions);
 
   const register = useCallback((next: InputContext) => {
     handler.current = next;
-    setInput((previous) =>
-      previous?.label === next.label &&
-      Object.entries(next.hints).every(
-        ([key, value]) =>
-          previous.hints[key as keyof typeof next.hints] === value,
-      )
-        ? previous
-        : { label: next.label, hints: next.hints },
-    );
+    const { key, label, hints, selectedOrder } = next;
+    setInput({ key, label, hints, selectedOrder });
     return () => {
-      if (handler.current === next) handler.current = undefined;
+      if (handler.current === next) {
+        handler.current = undefined;
+        setInput(undefined);
+      }
     };
   }, []);
-  const setPref = useCallback(
-    (key: keyof ControllerPrefs, value: boolean) =>
-      setPrefs((p) => ({ ...p, [key]: value })),
-    [],
-  );
+  const setPref = useCallback((key: keyof ControllerPrefs, value: boolean) => {
+    if (key === 'testing') {
+      testing.current = value;
+      cancelHold.current?.();
+    }
+    setPrefs((p) => ({ ...p, [key]: value }));
+  }, []);
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('hardware-dark', prefs.dark);
@@ -110,10 +122,6 @@ export function HardwareProvider({ children }: { children: ReactNode }) {
         'hardware-large-focus',
       );
   }, [prefs]);
-  const testing = useRef(false);
-  useEffect(() => {
-    testing.current = prefs.testing;
-  }, [prefs.testing]);
   const bind = useCallback((device: string) => {
     abandon.current?.();
     setTarget({ device });
@@ -135,35 +143,40 @@ export function HardwareProvider({ children }: { children: ReactNode }) {
     const owner = target;
     const transport = staffTransport;
     const { accessToken, staff } = session;
-    let stopped = false,
-      receiptAt = 0;
+    let stopped = false;
+    let subscriptionReady = false;
     let control: Control | undefined;
     let closeTopic: (() => void) | undefined;
     let renew: ReturnType<typeof setTimeout> | undefined;
     let expiry: ReturnType<typeof setTimeout> | undefined;
     let repeat: ReturnType<typeof setTimeout> | undefined;
     let held: ButtonEvent | undefined;
+    let releasing: Promise<void> | undefined;
+    const previousRelease = releaseBarrier.current;
     const controller = new AbortController();
     const fence = new InputFence();
     function clearRepeat() {
       held = undefined;
       clearTimeout(repeat);
     }
+    cancelHold.current = clearRepeat;
     function sendRelease(current: Control) {
-      void hardwareApi
+      return (releasing ??= hardwareApi
         .release(current.controlSessionId, accessToken)
-        .catch(() => {});
+        .catch(() => {}));
     }
     function stop() {
       if (stopped) return;
       stopped = true;
-      receiptAt = 0;
+      subscriptionReady = false;
       controller.abort();
       clearTimeout(expiry);
       clearTimeout(renew);
       clearRepeat();
       closeTopic?.();
-      if (control) sendRelease(control);
+      releaseBarrier.current = control
+        ? sendRelease(control)
+        : pendingBind;
     }
     abandon.current = stop;
     function fail(error: string) {
@@ -180,74 +193,106 @@ export function HardwareProvider({ children }: { children: ReactNode }) {
         Date.parse(candidate.expiresAt) > Date.now()
       );
     }
-    function currentContext(event: ButtonEvent) {
-      const device = qc
-        .getQueryData(devicesOptions.queryKey)
-        ?.find((d) => d.deviceId === owner.device);
-      const context = handler.current;
-      if (
-        !receiptAt ||
-        stopped ||
-        !transport.available() ||
-        !control ||
-        useAuth.getState().session?.accessToken !== accessToken ||
-        Date.now() >= Date.parse(control.expiresAt) ||
-        Date.now() >= Date.parse(event.payload.expiresAt) ||
-        document.visibilityState === 'hidden' ||
-        !buttonsAvailable(device) ||
-        device?.serialEpoch !== event.payload.serialEpoch ||
-        testing.current ||
-        !context ||
-        isTextEntry(document.activeElement)
-      )
-        return undefined;
-      const activeDialog = document.querySelector(
+    function record(
+      now: number,
+      result: NonNullable<InputDiagnostics['lastResult']>,
+    ) {
+      const handled = result === 'BTN_HANDLER_DISPATCHED';
+      const dropped = !handled && result !== 'BTN_RELEASE';
+      setDiagnostics((previous) => {
+        const counts =
+          previous?.owner === owner && previous.transport === transport
+            ? previous.value
+            : emptyDiagnostics;
+        return {
+          owner,
+          transport,
+          value: {
+            received: counts.received + 1,
+            handled: counts.handled + Number(handled),
+            dropped: counts.dropped + Number(dropped),
+            receivedAt: now,
+            lastResult: result,
+            lastDrop: dropped ? result : counts.lastDrop,
+          },
+        };
+      });
+    }
+    function bindingBlock(): DropReason | undefined {
+      if (!control || stopped) return 'BTN_NO_CONTROL_SESSION';
+      if (!subscriptionReady || !transport.available())
+        return 'BTN_SUBSCRIPTION_NOT_READY';
+      if (useAuth.getState().session?.accessToken !== accessToken)
+        return 'BTN_AUTH_CHANGED';
+    }
+    function liveDevice() {
+      const snapshot = qc.getQueryState(devicesOptions.queryKey);
+      return snapshot?.status === 'success'
+        ? snapshot.data?.find((d) => d.deviceId === owner.device)
+        : undefined;
+    }
+    function contextBlock(
+      context: InputContext | undefined,
+    ): DropReason | undefined {
+      if (document.visibilityState === 'hidden') return 'BTN_HIDDEN';
+      if (testing.current) return 'BTN_TEST_MODE';
+      if (!context) return 'BTN_NO_HANDLER';
+      if (isTextEntry(document.activeElement)) return 'BTN_TEXT_INPUT_FOCUSED';
+      const activeDialogs = document.querySelectorAll(
         '[role="dialog"][data-state="open"]',
       );
-      return !!activeDialog === !!context.modal ? context : undefined;
+      const dialog = activeDialogs[0];
+      if (
+        context.modal
+          ? activeDialogs.length !== 1 ||
+            dialog.getAttribute('data-controller-dialog') !== context.modal
+          : activeDialogs.length !== 0
+      )
+        return 'BTN_MODAL_MISMATCH';
     }
     function receive(body: string) {
-      if (
-        !control ||
-        !receiptAt ||
-        stopped ||
-        !transport.available() ||
-        useAuth.getState().session?.accessToken !== accessToken
-      )
-        return;
+      const now = Date.now();
+      const blocked = bindingBlock();
+      if (blocked || !control)
+        return record(now, blocked ?? 'BTN_NO_CONTROL_SESSION');
       const event = parseFrame(buttonEventSchema, body);
-      const snapshot = qc.getQueryState(devicesOptions.queryKey);
-      const device = snapshot?.data?.find((d) => d.deviceId === owner.device);
-      if (
-        !event ||
-        snapshot?.status !== 'success' ||
-        !buttonsAvailable(device) ||
-        !device?.serialEpoch ||
-        !fence.accepts(
-          event,
-          control,
-          device.serialEpoch,
-          receiptAt,
-          Date.now(),
-        )
-      )
-        return;
+      if (!event) return record(now, 'BTN_SCHEMA_REJECTED');
+      const device = liveDevice();
+      if (!buttonsAvailable(device) || !device?.serialEpoch)
+        return record(now, 'BTN_DEVICE_NOT_AVAILABLE');
+      const rejected = fence.reject(event, control, device.serialEpoch, now);
+      if (rejected) return record(now, rejected);
       setState({ owner, transport, control, last: event });
       if (event.payload.edge === 'RELEASE') {
         if (held?.payload.button === event.payload.button) clearRepeat();
-        return;
+        return record(now, 'BTN_RELEASE');
       }
       clearRepeat();
-      const context = currentContext(event);
-      const key = context?.key;
-      context?.handle(event.payload.button);
-      if (!context?.repeat || !['UP', 'DOWN'].includes(event.payload.button))
+      const context = handler.current;
+      const unavailable = contextBlock(context);
+      if (unavailable || !context)
+        return record(now, unavailable ?? 'BTN_NO_HANDLER');
+      context.handle(event.payload.button);
+      record(now, 'BTN_HANDLER_DISPATCHED');
+      if (!context.repeat || !['UP', 'DOWN'].includes(event.payload.button))
         return;
       held = event;
       const tick = () => {
         if (held !== event) return;
-        const live = currentContext(event);
-        if (!live || live.key !== key || !live.repeat) {
+        const live = handler.current;
+        const device = liveDevice();
+        const now = Date.now();
+        if (
+          !live?.repeat ||
+          live.key !== context.key ||
+          contextBlock(live) ||
+          bindingBlock() ||
+          !control ||
+          now >= Date.parse(control.expiresAt) ||
+          now >= Date.parse(event.payload.expiresAt) ||
+          !buttonsAvailable(device) ||
+          device?.serialEpoch !== event.payload.serialEpoch
+        ) {
           clearRepeat();
           return;
         }
@@ -296,12 +341,17 @@ export function HardwareProvider({ children }: { children: ReactNode }) {
     };
     window.addEventListener('pagehide', pageHide);
     window.addEventListener('blur', clearRepeat);
-    void hardwareApi
-      .bind(owner.device, transport.browserId)
+    document.addEventListener('visibilitychange', clearRepeat);
+    const pendingBind = previousRelease
+      .then(() =>
+        stopped
+          ? undefined
+          : hardwareApi.bind(owner.device, transport.browserId),
+      )
       .then((next) => {
+        if (!next) return;
         if (stopped) {
-          sendRelease(next);
-          return;
+          return sendRelease(next);
         }
         control = next;
         if (!transport.available() || !validControl(next)) {
@@ -312,24 +362,21 @@ export function HardwareProvider({ children }: { children: ReactNode }) {
           '/topic/hardware/control/' + next.controlSessionId,
           receive,
           () => {
-            void Promise.all([
+            if (stopped || !transport.available()) return;
+            if (!validControl(next)) {
+              fail('Сессия пульта истекла. Подключите пульт снова.');
+              return;
+            }
+            subscriptionReady = true;
+            setState({ owner, transport, control: next });
+            schedule();
+            void Promise.allSettled([
               qc.fetchQuery({ ...devicesOptions, staleTime: 0 }),
               qc.invalidateQueries({
                 queryKey: hardwareKey,
                 predicate: (query) => query.queryKey[2] !== 'devices',
               }),
-            ])
-              .then(() => {
-                if (stopped || !transport.available()) return;
-                if (!validControl(next)) {
-                  fail('Сессия пульта истекла. Подключите пульт снова.');
-                  return;
-                }
-                receiptAt = Date.now();
-                setState({ owner, transport, control: next });
-                schedule();
-              })
-              .catch((error) => fail(hardwareError(error)));
+            ]);
           },
           () =>
             fail(
@@ -341,8 +388,10 @@ export function HardwareProvider({ children }: { children: ReactNode }) {
     return () => {
       stop();
       if (abandon.current === stop) abandon.current = undefined;
+      if (cancelHold.current === clearRepeat) cancelHold.current = undefined;
       window.removeEventListener('pagehide', pageHide);
       window.removeEventListener('blur', clearRepeat);
+      document.removeEventListener('visibilitychange', clearRepeat);
     };
   }, [target, session, staffTransport, statusReady, qc]);
 
@@ -369,6 +418,12 @@ export function HardwareProvider({ children }: { children: ReactNode }) {
         control: binding?.control,
         error: binding?.error,
         last: binding?.last,
+        stompConnected: !!staffTransport?.available(),
+        diagnostics:
+          diagnostics?.owner === target &&
+          diagnostics?.transport === staffTransport
+            ? (diagnostics?.value ?? emptyDiagnostics)
+            : emptyDiagnostics,
         target: target?.device,
         prefs,
         setPref,

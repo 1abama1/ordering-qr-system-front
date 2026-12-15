@@ -53,7 +53,6 @@ export function useSelection(
     Record<string, Selection | undefined>
   >({});
   const selection = reconcile(ids, selections[scope]);
-  const [scrollRequest, requestScroll] = useState(0);
   const selected = selection?.id;
   const index = selection?.index;
   // Reconcile a changed snapshot before its rows receive input.
@@ -64,33 +63,39 @@ export function useSelection(
     setSelections({ ...selections, [scope]: selection });
   }
   useLayoutEffect(() => {
-    if (!visible || scrollRequest === 0) return;
+    if (!visible) return;
     root.current
-      ?.querySelector('[data-controller-selected="true"]')
+      ?.querySelector(
+        selected
+          ? '[data-controller-selected="true"]'
+          : '[data-controller-active="true"]',
+      )
       ?.scrollIntoView?.({
         block: 'nearest',
+        inline: 'nearest',
         behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)')
           .matches
           ? 'instant'
           : 'smooth',
       });
-  }, [root, selected, scope, visible, scrollRequest]);
+  }, [root, selected, scope, visible]);
 
   return {
     selected,
-    select(id: string) {
-      const next = ids.indexOf(id);
+    select(id: string, nextScope = scope, nextIds = ids) {
+      const next = nextIds.indexOf(id);
       if (next >= 0)
         setSelections((previous) => ({
           ...previous,
-          [scope]: { id, index: next },
+          [nextScope]: { id, index: next },
         }));
     },
     step(offset: number) {
-      const next = move(ids, selection, offset);
-      if (next?.id === selection?.id) return;
-      requestScroll((value) => value + 1);
-      setSelections((previous) => ({ ...previous, [scope]: next }));
+      setSelections((previous) => {
+        const next = move(ids, previous[scope], offset);
+        if (next?.id === previous[scope]?.id) return previous;
+        return { ...previous, [scope]: next };
+      });
     },
     marker: (id: string) =>
       visible && selected === id ? { 'data-controller-selected': 'true' } : {},

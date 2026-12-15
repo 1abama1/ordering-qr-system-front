@@ -6,12 +6,14 @@ export function Dialog({
   onOpenChange,
   title,
   description,
+  controllerContext,
   children,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
   description?: string;
+  controllerContext?: string;
   children: ReactNode;
 }) {
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -21,6 +23,7 @@ export function Dialog({
         <D.Overlay className="dialog-overlay" />
         <D.Content
           className="dialog-content"
+          data-controller-dialog={controllerContext}
           onOpenAutoFocus={() => {
             const active = document.activeElement;
             returnFocus.current = active instanceof HTMLElement ? active : null;

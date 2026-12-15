@@ -7,7 +7,6 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { Clock3, ListChecks, RefreshCw, Settings2, Truck } from 'lucide-react';
 import { toast } from 'sonner';
-import { useAuth } from '../../features/auth/store';
 import {
   boardKey,
   commandsOptions,
@@ -23,7 +22,6 @@ import {
   useConfirmAction,
   type ActionPrompt,
 } from '../../features/hardware/confirm';
-import { ControllerPanel } from '../../features/hardware/ControllerPanel';
 import {
   controllerPreferenceKeys,
   preferenceLabels,
@@ -70,7 +68,6 @@ export default function ConveyorPage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const hardware = useHardware();
-  const username = useAuth((s) => s.session?.staff.username ?? '');
   const devices = useQuery(devicesOptions);
   const [chosen, setChosen] = useState('');
   const device =
@@ -363,7 +360,9 @@ export default function ConveyorPage() {
       : historyOrder
         ? { ...confirmHints, YES: 'Закрыть' }
         : { ...listHints, YES: settings ? 'Переключить' : 'Открыть' },
-    modal: !!action.prompt || !!historyOrder,
+    modal:
+      action.prompt?.key ??
+      (historyOrder ? 'delivery-attempts/' + historyOrder : undefined),
     repeat: !action.prompt && !historyOrder,
     handle(button) {
       if (action.prompt) {
@@ -425,14 +424,6 @@ export default function ConveyorPage() {
           fresh={available}
           target={active?.targetStation}
           order={active?.orderId}
-        />
-        <ControllerPanel
-          device={available ? device : undefined}
-          boundDeviceName={
-            devices.data?.find((d) => d.deviceId === hardware.control?.deviceId)
-              ?.name
-          }
-          username={username}
         />
       </div>
       <nav className="hw-tabs" aria-label="Разделы конвейера">
@@ -703,6 +694,7 @@ function DeliveryAttempts({
   return (
     <Dialog
       open
+      controllerContext={'delivery-attempts/' + order}
       onOpenChange={(open) => {
         if (!open) close();
       }}

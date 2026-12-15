@@ -195,17 +195,15 @@ test('browser and simulated Gateway exchange real REST and STOMP with PostgreSQL
       headers,
     }),
   );
-  const board = boardRowSchema
-    .array()
-    .parse(
-      await (
-        await successful(
-          await request.get(origin + '/api/hardware/deliveries/eligible', {
-            headers,
-          }),
-        )
-      ).json(),
-    );
+  const board = boardRowSchema.array().parse(
+    await (
+      await successful(
+        await request.get(origin + '/api/hardware/deliveries/eligible', {
+          headers,
+        }),
+      )
+    ).json(),
+  );
   expect(board.some((row) => row.orderId === order.id)).toBe(true);
 
   await openConveyor(page);
@@ -213,17 +211,15 @@ test('browser and simulated Gateway exchange real REST and STOMP with PostgreSQL
   await expect(
     page.getByText('Пульт привязан · QA Gateway simulator'),
   ).toBeVisible();
-  const config = z
-    .object({ browserSessionId: z.uuid() })
-    .parse(
-      await (
-        await successful(
-          await request.get(origin + '/api/device/config', {
-            headers: { Authorization: machine },
-          }),
-        )
-      ).json(),
-    );
+  const config = z.object({ browserSessionId: z.uuid() }).parse(
+    await (
+      await successful(
+        await request.get(origin + '/api/device/config', {
+          headers: { Authorization: machine },
+        }),
+      )
+    ).json(),
+  );
   const other = await context.newPage();
   await openConveyor(other);
   await other.getByRole('button', { name: 'Подключить пульт' }).click();
@@ -233,7 +229,7 @@ test('browser and simulated Gateway exchange real REST and STOMP with PostgreSQL
   await other.close();
   await page.bringToFront();
   let seq = 0;
-  const press = (edge: 'PRESS' | 'RELEASE') =>
+  const press = (edge: 'PRESS' | 'RELEASE', occurredAt = Date.now()) =>
     post(
       '/api/device/buttons/events',
       {
@@ -244,25 +240,26 @@ test('browser and simulated Gateway exchange real REST and STOMP with PostgreSQL
         seq: ++seq,
         button: 'YES',
         edge,
-        occurredAt: new Date().toISOString(),
-        expiresAt: new Date(Date.now() + 1500).toISOString(),
+        occurredAt: new Date(occurredAt).toISOString(),
+        expiresAt: new Date(occurredAt + 1500).toISOString(),
         browserSessionId: config.browserSessionId,
         simulation: false,
       },
       machine,
     );
+  const readObservation = async () =>
+    deviceSchema.parse(
+      await (
+        await successful(
+          await request.get(origin + '/api/hardware/devices/' + deviceId, {
+            headers,
+          }),
+        )
+      ).json(),
+    );
   await heartbeat(false);
   await press('PRESS');
-  const observation = deviceSchema.parse(
-    await (
-      await successful(
-        await request.get(origin + '/api/hardware/devices/' + deviceId, {
-          headers,
-        }),
-      )
-    ).json(),
-  );
-  expect(observation.buttonAccepted).toBe(1);
+  expect((await readObservation()).buttonAccepted).toBe(1);
   await expect.poll(() => observedButtons.length).toBe(1);
   expect(buttonEventSchema.safeParse(observedButtons[0])).toMatchObject({
     success: true,
@@ -275,6 +272,13 @@ test('browser and simulated Gateway exchange real REST and STOMP with PostgreSQL
   await press('RELEASE');
   await press('PRESS');
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  await press('RELEASE', Date.now() - 2000);
+  expect(await readObservation()).toMatchObject({
+    buttonAccepted: 3,
+    buttonDropped: 1,
+    lastButtonDropReason: 'expired',
+  });
+  expect(observedButtons).toHaveLength(3);
 
   const lease = z
     .object({

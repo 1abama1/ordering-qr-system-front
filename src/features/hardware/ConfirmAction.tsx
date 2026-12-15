@@ -14,6 +14,7 @@ export function ConfirmAction({
   return (
     <Dialog
       open
+      controllerContext={prompt.key}
       onOpenChange={(open) => {
         if (!open) action.close();
       }}

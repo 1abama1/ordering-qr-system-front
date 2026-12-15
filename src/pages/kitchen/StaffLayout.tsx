@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import {
   ChefHat,
@@ -12,10 +13,14 @@ import { RealtimeProvider } from '../../features/realtime/Provider';
 import { Button } from '../../shared/components/ui/button';
 import { Connection } from '../../shared/components/feedback/Connection';
 import { HardwareProvider } from '../../features/hardware/HardwareProvider';
-import { ControllerHints } from '../../features/hardware/ControllerPanel';
+import {
+  ControllerHints,
+  ControllerPanel,
+} from '../../features/hardware/ControllerPanel';
 import '../../features/hardware/hardware.css';
 export default function StaffLayout() {
   const { session, logout } = useAuth();
+  const main = useRef<HTMLElement>(null);
   if (!session) return null;
   return (
     <RealtimeProvider session={session}>
@@ -64,7 +69,12 @@ export default function StaffLayout() {
               </Button>
             </div>
           </header>
-          <main className="kitchen-main">
+          <main className="kitchen-main" ref={main} tabIndex={-1}>
+            <ControllerPanel
+              key={session.staff.id}
+              staffId={session.staff.id}
+              focusKitchen={() => main.current?.focus({ preventScroll: true })}
+            />
             <Outlet />
           </main>
           <ControllerHints />

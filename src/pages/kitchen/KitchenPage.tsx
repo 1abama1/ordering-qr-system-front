@@ -151,12 +151,14 @@ export default function KitchenPage() {
     },
   });
   const navRoot = useRef<HTMLDivElement>(null);
+  const controllerVisible =
+    hardware.phase === 'bound' && !hardware.prefs.testing;
   const selections = useSelection(
     navRoot,
     orders.data?.filter((o) => o.status === column).map((o) => String(o.id)) ??
       [],
     column,
-    hardware.phase === 'bound' && !hardware.prefs.testing,
+    controllerVisible,
   );
   const focused = orders.data?.find(
     (o) => String(o.id) === selections.selected,
@@ -215,10 +217,11 @@ export default function KitchenPage() {
     confirmation.prompt && selectedAction
       ? promptFor(selectedAction)
       : undefined;
+  const orderDialog = detail
+    ? 'order/' + detail.id + '/' + detail.mode
+    : undefined;
   useControllerInput({
-    key:
-      confirmation.prompt?.key ??
-      (detail ? 'order/' + detail.id + '/' + detail.mode : 'kitchen/' + column),
+    key: confirmation.prompt?.key ?? orderDialog ?? 'kitchen/' + column,
     label: confirmation.prompt
       ? 'Подтверждение заказа'
       : detail
@@ -239,7 +242,11 @@ export default function KitchenPage() {
         : detail
           ? { ...confirmHints, YES: 'К действиям' }
           : listHints,
-    modal: !!confirmation.prompt || !!detail,
+    modal: confirmation.prompt?.key ?? orderDialog,
+    selectedOrder:
+      selectedAction && confirmation.prompt
+        ? selectedAction.id
+        : (detail?.id ?? focused?.id),
     repeat: !confirmation.prompt && !detail,
     handle(button) {
       if (confirmation.prompt) {
@@ -392,6 +399,9 @@ export default function KitchenPage() {
                 key={status}
                 id={id}
                 aria-labelledby={`${id}-title`}
+                data-controller-active={
+                  (controllerVisible && status === column) || undefined
+                }
               >
                 <div className="kanban-title">
                   <h2 id={`${id}-title`}>{label}</h2>
@@ -417,8 +427,11 @@ export default function KitchenPage() {
                         }
                         select={() => {
                           setColumn(status);
-                          if (column === status)
-                            selections.select(String(order.id));
+                          selections.select(
+                            String(order.id),
+                            status,
+                            list.map((item) => String(item.id)),
+                          );
                         }}
                         update={(action) =>
                           mutation.mutate(
@@ -451,6 +464,7 @@ export default function KitchenPage() {
       {detail && (
         <Dialog
           open
+          controllerContext={orderDialog}
           title={'Заказ #' + detail.id}
           description={
             detail.mode === 'details' ? 'Состав заказа' : 'Выберите действие'
@@ -478,8 +492,7 @@ export default function KitchenPage() {
                   key={option}
                   variant="secondary"
                   data-controller-selected={
-                    (hardware.phase === 'bound' && index === choice) ||
-                    undefined
+                    (controllerVisible && index === choice) || undefined
                   }
                   disabled={mutation.isPending}
                   onClick={() => choose(option)}

@@ -79,6 +79,7 @@ export const deviceSchema = z.object({
   mappings: z.array(mapping),
   buttonAccepted: count,
   buttonDropped: count,
+  lastButtonDropReason: z.string().nullable().optional(),
   updatedAt: time,
 });
 export const controlSchema = z.object({

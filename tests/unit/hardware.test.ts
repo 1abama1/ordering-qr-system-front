@@ -42,15 +42,17 @@ it('assigns all six buttons by context and ignores directions during confirmatio
 it('rejects wrong protocol, foreign binding, expired lease, old sequence and stale epochs', () => {
   const event = buttonFrame('YES', 2);
   const fence = new InputFence();
-  const control = binding();
   const now = Date.now();
+  const control = {
+    ...binding(),
+    createdAt: new Date(now - 1000).toISOString(),
+  };
   const accept = (
     frame = event,
     lease = control,
     epoch = ids.epoch,
-    start = now - 1000,
     at = now,
-  ) => fence.accepts(frame, lease, epoch, start, at);
+  ) => fence.reject(frame, lease, epoch, at);
   expect(
     parseFrame(
       buttonEventSchema,
@@ -63,17 +65,31 @@ it('rejects wrong protocol, foreign binding, expired lease, old sequence and sta
       ...event,
       payload: { ...event.payload, controlSessionId: ids.browser },
     }),
-  ).toBe(false);
+  ).toBe('BTN_WRONG_BINDING');
   expect(
     accept(event, { ...control, expiresAt: new Date(now - 1).toISOString() }),
-  ).toBe(false);
-  expect(accept(event, control, ids.browser)).toBe(false);
-  expect(accept(event, control, ids.epoch, now + 2)).toBe(false);
-  expect(accept(event, control, ids.epoch, now - 1000, now + 2000)).toBe(false);
-  expect(accept()).toBe(true);
-  expect(accept()).toBe(false);
-  expect(accept(buttonFrame('YES', 1))).toBe(false);
-  expect(accept(buttonFrame('YES', 3, ids.control, 'RELEASE'))).toBe(true);
+  ).toBe('BTN_SESSION_EXPIRED');
+  expect(accept(event, control, ids.browser)).toBe('BTN_EPOCH_MISMATCH');
+  expect(
+    accept(event, { ...control, createdAt: new Date(now + 2).toISOString() }),
+  ).toBe('BTN_BEFORE_SESSION');
+  expect(accept(event, control, ids.epoch, now + 2000)).toBe('BTN_EXPIRED');
+  expect(accept()).toBeUndefined();
+  expect(accept()).toBe('BTN_DUPLICATE');
+  expect(accept(buttonFrame('YES', 1))).toBe('BTN_DUPLICATE');
+  expect(accept(buttonFrame('YES', 3, ids.control, 'RELEASE'))).toBeUndefined();
+});
+
+it('allows a fresh server event when the browser is ahead at STOMP receipt', () => {
+  const event = buttonFrame('DOWN', 1);
+  const published = Date.parse(event.occurredAt);
+  const control = {
+    ...binding(),
+    createdAt: new Date(published - 20).toISOString(),
+  };
+  expect(
+    new InputFence().reject(event, control, ids.epoch, published + 300),
+  ).toBeUndefined();
 });
 it('uses separate backend and local observations for offline, firmware, serial and fault handling', () => {
   expect(deviceBlock(gateway(), true)).toBeUndefined();
