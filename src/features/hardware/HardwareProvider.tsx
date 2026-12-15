@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useLayoutEffect,
   useEffect,
   useRef,
   useState,
@@ -82,7 +83,29 @@ export function HardwareProvider({ children }: { children: ReactNode }) {
   const releaseBarrier = useRef<Promise<void>>(Promise.resolve());
   useQuery(devicesOptions);
 
+  const trace = useRef<
+    | { id: string; seq: number; received: number; dispatched: number }
+    | undefined
+  >(undefined);
+  useLayoutEffect(() => {
+    const press = trace.current;
+    if (press && press.id === state?.last?.eventId) {
+      trace.current = undefined;
+      console.debug('BTN', press.id, press.seq, {
+        dispatchMs: press.dispatched - press.received,
+        commitMs: performance.now() - press.received,
+      });
+    }
+  }, [state]);
+  const previousContext = useRef<InputContext | undefined>(undefined);
   const register = useCallback((next: InputContext) => {
+    if (
+      previousContext.current?.key !== next.key ||
+      previousContext.current?.modal !== next.modal ||
+      !next.repeat
+    )
+      cancelHold.current?.();
+    previousContext.current = next;
     handler.current = next;
     const { key, label, hints, selectedOrder } = next;
     setInput({ key, label, hints, selectedOrder });
@@ -174,9 +197,7 @@ export function HardwareProvider({ children }: { children: ReactNode }) {
       clearTimeout(renew);
       clearRepeat();
       closeTopic?.();
-      releaseBarrier.current = control
-        ? sendRelease(control)
-        : pendingBind;
+      releaseBarrier.current = control ? sendRelease(control) : pendingBind;
     }
     abandon.current = stop;
     function fail(error: string) {
@@ -251,6 +272,7 @@ export function HardwareProvider({ children }: { children: ReactNode }) {
         return 'BTN_MODAL_MISMATCH';
     }
     function receive(body: string) {
+      const received = performance.now();
       const now = Date.now();
       const blocked = bindingBlock();
       if (blocked || !control)
@@ -273,6 +295,12 @@ export function HardwareProvider({ children }: { children: ReactNode }) {
       if (unavailable || !context)
         return record(now, unavailable ?? 'BTN_NO_HANDLER');
       context.handle(event.payload.button);
+      trace.current = {
+        id: event.eventId,
+        seq: event.payload.seq,
+        received,
+        dispatched: performance.now(),
+      };
       record(now, 'BTN_HANDLER_DISPATCHED');
       if (!context.repeat || !['UP', 'DOWN'].includes(event.payload.button))
         return;
@@ -297,9 +325,9 @@ export function HardwareProvider({ children }: { children: ReactNode }) {
           return;
         }
         live.handle(event.payload.button);
-        repeat = setTimeout(tick, 220);
+        repeat = setTimeout(tick, 120);
       };
-      repeat = setTimeout(tick, 450);
+      repeat = setTimeout(tick, 300);
     }
     function schedule() {
       clearTimeout(expiry);

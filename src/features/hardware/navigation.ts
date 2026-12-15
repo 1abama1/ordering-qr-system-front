@@ -73,10 +73,7 @@ export function useSelection(
       ?.scrollIntoView?.({
         block: 'nearest',
         inline: 'nearest',
-        behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)')
-          .matches
-          ? 'instant'
-          : 'smooth',
+        behavior: 'instant',
       });
   }, [root, selected, scope, visible]);
 
